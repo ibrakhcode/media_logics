@@ -9,6 +9,7 @@ type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
 const groups: { title: string; items: NavItem[] }[] = [
   { title: 'OVERVIEW', items: [{ href: '/admin', label: 'Dashboard', icon: LayoutDashboard }] },
   { title: 'MIKROTIK', items: [
+    { href: '/admin/status', label: 'Router status', icon: Activity },
     { href: '/admin/routers', label: 'Add MikroTik', icon: Router },
     { href: '/admin/routers/configuration', label: 'Router Configuration', icon: Wrench },
   ]},

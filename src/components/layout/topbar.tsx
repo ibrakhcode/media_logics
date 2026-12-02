@@ -5,6 +5,7 @@ import { Bell, ExternalLink, Menu, PanelLeftClose } from 'lucide-react';
 
 const titles: Record<string, string> = {
   '/admin': 'Dashboard',
+  '/admin/status': 'Router status',
   '/admin/routers': 'Add MikroTik',
   '/admin/routers/configuration': 'Router Configuration',
   '/admin/devices': 'Customers & devices',

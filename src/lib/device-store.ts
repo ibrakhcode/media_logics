@@ -66,7 +66,11 @@ export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
   }
 }
 
-export async function saveDeviceSnapshot(devices: StoredDevice[]) {
+export async function saveDeviceSnapshot(devices: StoredDevice[], keepIfEmpty = false) {
+  if (keepIfEmpty && devices.length === 0) {
+    const prev = await readDeviceSnapshot();
+    devices = prev.devices;
+  }
   const snapshot: DeviceSnapshot = { reportedAt: new Date().toISOString(), devices };
   memory = snapshot;
   writeDeviceJson(snapshot);

@@ -142,7 +142,7 @@ export async function latestRouterCheckIn() {
   let best: { token: string; setup: StoredSetup } | null = null;
   for (const [token, setup] of Object.entries(readAllJson())) {
     if (!setup?.fetchedAt) continue;
-    if (!best || setup.fetchedAt > best.setup.fetchedAt) best = { token, setup };
+    if (!best || setup.fetchedAt > (best.setup.fetchedAt ?? '')) best = { token, setup };
   }
   return best;
 }

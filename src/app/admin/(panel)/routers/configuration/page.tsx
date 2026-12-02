@@ -8,7 +8,7 @@ export default function RouterConfigPage() {
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [businessName, setBusinessName] = useState('LOGICS_MEDIA ENTERPRISES');
-  const [wifiName, setWifiName] = useState('LOGICS_MEDIA_FREE_WIFI');
+  const [wifiName, setWifiName] = useState('ibrah_logics Free Wifi');
   const [nameMsg, setNameMsg] = useState('');
 
   useEffect(() => {

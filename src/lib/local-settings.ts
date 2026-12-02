@@ -71,7 +71,7 @@ function settingsRow(next: LocalSettings) {
   const branding = next.branding || {};
   return {
     business_name: next.businessName || branding.businessName || 'ibrah logics',
-    wifi_name: next.wifiName || branding.ssid || 'ibrah logics Free Wifi',
+    wifi_name: next.wifiName || branding.ssid || 'ibrah_logics Free Wifi',
     portal_heading: branding.portalHeading || null,
     welcome_message: branding.welcomeMessage || null,
     logo_url: branding.logoUrl || null,

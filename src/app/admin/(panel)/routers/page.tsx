@@ -26,7 +26,7 @@ export default function RoutersPage() {
     fetch('/api/router/labels', { cache: 'no-store' }).then(r => r.json()).then(body => {
       if (body.ok) {
         setBusinessName(body.data?.businessName || 'LOGICS_MEDIA ENTERPRISES');
-        setWifiName(body.data?.wifiName || 'LOGICS_MEDIA_FREE_WIFI');
+        setWifiName(body.data?.wifiName || 'ibrah_logics Free Wifi');
       }
       setNamesReady(true);
     }).catch(() => setNamesReady(true));

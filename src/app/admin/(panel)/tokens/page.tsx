@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { showConfirm } from '@/lib/admin-dialog';
 
 function csrf() { return document.cookie.split('; ').find(c => c.startsWith('lm_csrf='))?.split('=')[1] || ''; }
 
@@ -89,6 +90,10 @@ export default function TokensPage() {
   }
 
   async function action(id: string, name: string) {
+    if (name === 'delete') {
+      const ok = await showConfirm('Delete this voucher?', 'Delete voucher', 'Delete', 'Cancel');
+      if (!ok) return;
+    }
     const url = name === 'delete' ? `/api/tokens/${id}` : `/api/tokens/${id}/${name}`;
     const response = await fetch(url, { method: name === 'delete' ? 'DELETE' : 'POST', headers: { 'x-csrf-token': csrf() } });
     const body = await response.json().catch(() => ({ ok: false, error: 'Failed' }));

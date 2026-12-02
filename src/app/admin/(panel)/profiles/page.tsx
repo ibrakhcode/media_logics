@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@/components/ui/primitives';
+import { showConfirm, showErr } from '@/lib/admin-dialog';
 
 function csrf(){ return document.cookie.split('; ').find(c=>c.startsWith('lm_csrf='))?.split('=')[1] || ''; }
 
@@ -9,7 +10,7 @@ export default function ProfilesPage(){
   async function load(){ const r=await fetch('/api/profiles',{cache:'no-store'}); const d=await r.json(); if(d.ok) setRows(d.data); else setMsg(d.error||'Failed'); }
   useEffect(()=>{load()},[]);
   async function create(){ setMsg(''); try{ const body:any={name:form.name}; if(form.rateLimit) body.rateLimit=form.rateLimit; if(form.sharedUsers) body.sharedUsers=Number(form.sharedUsers); if(form.sessionTimeout) body.sessionTimeout=form.sessionTimeout; if(form.idleTimeout) body.idleTimeout=form.idleTimeout; if(form.onLogin) body.onLogin=form.onLogin; if(form.onLogout) body.onLogout=form.onLogout; const r=await fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':csrf()},body:JSON.stringify(body)}); const d=await r.json(); if(!r.ok||!d.ok) throw new Error(d.error||'Failed'); setForm({name:'',rateLimit:'',sharedUsers:'1',sessionTimeout:'',idleTimeout:'',onLogin:'',onLogout:''}); load(); }catch(e:any){setMsg(e.message)} }
-  async function del(id:string){ if(!confirm('Delete profile?')) return; const r=await fetch(`/api/profiles/${id}`,{method:'DELETE',headers:{'x-csrf-token':csrf()}}); const d=await r.json(); if(!r.ok||d.ok===false) alert(d.error||'Failed'); load(); }
+  async function del(id:string){ const ok=await showConfirm('Delete this profile?','Delete profile','Delete','Cancel'); if(!ok) return; const r=await fetch(`/api/profiles/${id}`,{method:'DELETE',headers:{'x-csrf-token':csrf()}}); const d=await r.json(); if(!r.ok||d.ok===false) showErr(d.error||'Failed'); load(); }
   return <div className="space-y-4"><h1 className="text-2xl font-bold text-navy">Token Profiles</h1>
     <Card><CardHeader><CardTitle>Sample / Editable Profiles (RouterOS Hotspot User Profiles)</CardTitle></CardHeader><CardContent className="text-sm text-slate-600 space-y-1">
       <div>Examples: 1H (1h, 2M/1M, 1 device), 3H (3h, 3M/1M), 12H (12h, 5M/2M, 2), 24H (24h, 5M/2M, 2). Calendar validity vs cumulative online time must be configured explicitly (session-timeout, limits, scripts) per package definition.</div>

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { ListPanel } from '@/components/admin/list-panel';
+import { showConfirm, showErr } from '@/lib/admin-dialog';
 
 function csrf() { return document.cookie.split('; ').find(c => c.startsWith('lm_csrf='))?.split('=')[1] || ''; }
 
@@ -19,10 +20,11 @@ export default function SessionsPage() {
   useEffect(() => { load(''); }, []);
 
   async function disconnect(id: string) {
-    if (!confirm('Disconnect this session?')) return;
+    const ok = await showConfirm('Disconnect this session?', 'Disconnect', 'Disconnect', 'Cancel');
+    if (!ok) return;
     const response = await fetch(`/api/sessions/${id}/disconnect`, { method: 'POST', headers: { 'x-csrf-token': csrf() } });
     const body = await response.json();
-    if (!response.ok || body.ok === false) alert(body.error || 'Failed');
+    if (!response.ok || body.ok === false) showErr(body.error || 'Failed');
     load();
   }
 

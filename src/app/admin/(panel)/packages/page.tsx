@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { showConfirm } from '@/lib/admin-dialog';
 function csrf() { return document.cookie.split('; ').find(c => c.startsWith('lm_csrf='))?.split('=')[1] || ''; }
 
 const units = [
@@ -88,6 +89,8 @@ export default function PackagesPage() {
   }
 
   async function remove(id: string) {
+    const ok = await showConfirm('Delete this package?', 'Delete package', 'Delete', 'Cancel');
+    if (!ok) return;
     const response = await fetch(`/api/packages/${id}`, { method: 'DELETE', headers: { 'x-csrf-token': csrf() } });
     const body = await response.json().catch(() => ({ ok: false }));
     if (!body.ok) { setMsg(body.error || 'Could not delete package'); return; }

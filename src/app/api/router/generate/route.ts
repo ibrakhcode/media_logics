@@ -98,7 +98,7 @@ export async function POST(req: Request) {
   const token = crypto.randomBytes(16).toString('hex');
   const loginUrl = `${origin}/api/router/setup/${token}/login`;
   const fetchMode = loginUrl.startsWith('https') ? 'https' : 'http';
-  const loginHook = `on-login={:do { /tool fetch url=("${origin}/api/portal/used?user=" . $user . "&mac=" . $"mac-address" . "&ip=" . $address) mode=http keep-result=no } on-error={}}`;
+  const loginHook = `on-login={:do { /tool fetch url=("${origin}/api/portal/used?user=" . $user . "&mac=" . $"mac-address" . "&ip=" . $address) mode=${fetchMode} check-certificate=no keep-result=no } on-error={}}`;
   const captiveDns = ['connectivitycheck.gstatic.com', 'connectivitycheck.android.com', 'clients3.google.com', 'captive.apple.com', 'www.msftconnecttest.com', 'detectportal.firefox.com', 'neverssl.com', 'logics.wifi']
     .map(name => `:do { /ip dns static remove [find name="${name}"]; } on-error={};\n:do { /ip dns static add name="${name}" address=10.10.10.1; } on-error={};`)
     .join('\n');
@@ -161,9 +161,14 @@ ${wireless}
 # 4) Hotspot profile for HTTP login/redirect. The phone is sent to the package portal before internet.
 :do { /ip hotspot profile add name=logics-hs login-by=http-pap,http-chap html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; } on-error={ /ip hotspot profile set [find name=logics-hs] login-by=http-pap,http-chap html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; };
 
-# 5) Walled garden to allow portal before authentication
+# 5) Walled garden to allow portal and WhatsApp before authentication
 :do { /ip hotspot walled-garden add dst-host="${esc(gardenHost)}" comment="LOGICS portal" place-before=0; } on-error={};
-:do { /ip hotspot walled-garden ip add action=accept dst-address=${gardenHost}/32 comment="LOGICS portal"; } on-error={};
+:do { /ip hotspot walled-garden add dst-host="*.vercel.app" comment="LOGICS portal" place-before=0; } on-error={};
+:do { /ip hotspot walled-garden add dst-host="wa.me" comment="LOGICS whatsapp" place-before=0; } on-error={};
+:do { /ip hotspot walled-garden add dst-host="api.whatsapp.com" comment="LOGICS whatsapp" place-before=0; } on-error={};
+:do { /ip hotspot walled-garden add dst-host="whatsapp.com" comment="LOGICS whatsapp" place-before=0; } on-error={};
+:do { /ip hotspot walled-garden add dst-host="*.whatsapp.com" comment="LOGICS whatsapp" place-before=0; } on-error={};
+${/^\d{1,3}(?:\.\d{1,3}){3}$/.test(gardenHost) ? `:do { /ip hotspot walled-garden ip add action=accept dst-address=${gardenHost}/32 comment="LOGICS portal"; } on-error={};` : ''}
 
 # 6) Captive portal redirect. The router downloads login.html and sends the phone to ${origin}/portal.
 

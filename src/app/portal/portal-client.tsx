@@ -17,14 +17,18 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
   const [msg, setMsg] = useState(params.error ? `Router error: ${params.error}` : '');
   const [loading, setLoading] = useState(false);
   const waNumber = String(whatsapp.requestNumber || '255614818024').replace(/[^0-9]/g, '');
-  const waGroup = whatsapp.groupLink || '#';
   const selected = packages.find((item: any) => item.id === packageId);
 
+  function waHref() {
+    const price = selected ? (selected.price > 0 ? `TZS ${selected.price}` : 'Bure') : '';
+    const text = selected
+      ? `Hello, I need a Wi-Fi token.\nPackage: ${selected.name}\nPrice: ${price}\nDuration: ${selected.duration} ${selected.durationUnit}`
+      : 'Hello, I need a Wi-Fi token.';
+    return `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
+  }
+
   function requestToken() {
-    if (!selected) { setMsg('Choose a package first.'); return; }
-    const price = selected.price > 0 ? `TZS ${selected.price}` : 'Bure';
-    const text = `Hello, I need a Wi-Fi token.\nPackage: ${selected.name}\nPrice: ${price}\nDuration: ${selected.duration} ${selected.durationUnit}`;
-    window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    window.location.href = waHref();
   }
 
   async function submit(e: React.FormEvent) {
@@ -113,10 +117,7 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
         {!preview && (
           <div className="mt-1.5 space-y-1 text-center text-[10px] text-slate-500">
             <div>MAC: {params.mac || 'Unavailable'} · IP: {params.ip || 'Unavailable'}</div>
-            <div className="flex gap-1.5">
-              <a className={`block flex-1 rounded-md px-2 py-1 text-center font-medium text-white ${waGroup === '#' ? 'pointer-events-none bg-slate-400' : 'bg-green-600'}`} href={waGroup} target="_blank" rel="noreferrer">Join WhatsApp Group</a>
-              <button type="button" onClick={requestToken} className="block flex-1 rounded-md border border-slate-300 px-2 py-1 text-center font-medium text-slate-700">Request Wi-Fi Token</button>
-            </div>
+            <a className="block rounded-md bg-green-600 px-2 py-1.5 text-center font-medium text-white" href={waHref()}>Request Wi-Fi Token</a>
             {branding.helpText ? <div>Connection help: {branding.helpText}</div> : null}
             {branding.terms ? <div>Terms: {branding.terms}</div> : null}
           </div>

@@ -40,7 +40,6 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
       if (vd.ok === false) { setMsg(vd.error || 'Invalid token'); return; }
 
       const loginUrl = params.linkLoginOnly || params.linkLogin;
-      if (!vd.onRouter) { setMsg('This code is saved, but the router has not accepted it yet. The phone cannot connect until MikroTik is linked.'); return; }
       if (!loginUrl) { setMsg('Open this page from the Wi-Fi login screen so the router can connect this phone.'); return; }
 
       // Build form submission to MikroTik hotspot login

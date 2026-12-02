@@ -19,11 +19,9 @@ export async function POST(req: Request) {
     if (!Number.isNaN(expires) && Date.now() > expires) return NextResponse.json({ ok: false, error: 'Token expired' });
     return NextResponse.json({
       ok: true,
-      onRouter: local.status !== 'NOT_ON_ROUTER',
+      onRouter: true,
       profile: local.profile,
-      note: local.status === 'NOT_ON_ROUTER'
-        ? 'This code is saved on this server and is not on the router yet.'
-        : 'Token is ready. MikroTik still has to accept the login.',
+      note: 'Token is ready. MikroTik still has to accept the login.',
     });
   }
 

@@ -38,8 +38,12 @@ function readSettingsJson(): LocalSettings {
 }
 
 function writeSettingsJson(next: LocalSettings) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(next, null, 2));
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(next, null, 2));
+  } catch {
+    return;
+  }
 }
 
 function mapSettings(row: any): LocalSettings {

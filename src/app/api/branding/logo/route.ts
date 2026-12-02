@@ -28,11 +28,17 @@ export async function POST(req: Request) {
   if (file.size > 2_000_000) return NextResponse.json({ ok: false, error: 'Logo must be 2 MB or smaller.' }, { status: 400 });
 
   const bytes = Buffer.from(await file.arrayBuffer());
-  const dir = path.join(process.cwd(), 'public', 'uploads');
-  fs.mkdirSync(dir, { recursive: true });
-  const filename = `portal-logo${ext}`;
-  fs.writeFileSync(path.join(dir, filename), bytes);
-  const logoUrl = `/uploads/${filename}?v=${Date.now()}`;
+  let logoUrl = '';
+  try {
+    const dir = path.join(process.cwd(), 'public', 'uploads');
+    fs.mkdirSync(dir, { recursive: true });
+    const filename = `portal-logo${ext}`;
+    fs.writeFileSync(path.join(dir, filename), bytes);
+    logoUrl = `/uploads/${filename}?v=${Date.now()}`;
+  } catch {
+    if (bytes.length > 350000) return NextResponse.json({ ok: false, error: 'On Vercel, use a smaller logo or paste a logo URL.' }, { status: 400 });
+    logoUrl = `data:${file.type};base64,${bytes.toString('base64')}`;
+  }
 
   const current = await readLocalSettings();
   await writeLocalSettings({

@@ -14,7 +14,7 @@ async function mergedBranding() {
     ...saved.branding,
     businessName: saved.businessName || saved.branding?.businessName || config.branding.businessName,
     ssid: saved.wifiName || saved.branding?.ssid || config.branding.ssid,
-    look: saved.branding?.look || 'light',
+    look: saved.branding?.look || 'classic',
     announcement: saved.announcement?.message || '',
     announcementDays: saved.announcement?.days || 0,
   };
@@ -43,24 +43,25 @@ export async function PATCH(req: Request) {
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'Invalid input' }, { status: 400 });
 
   const current = await readLocalSettings();
+  const keep = (value: string | undefined, fallback: string) => (value && value.trim() ? value.trim() : fallback);
   const branding = {
     ...current.branding,
-    businessName: parsed.data.businessName,
-    portalHeading: parsed.data.portalHeading,
-    welcomeMessage: parsed.data.welcomeMessage,
+    businessName: keep(parsed.data.businessName, current.branding?.businessName || current.businessName || ''),
+    portalHeading: keep(parsed.data.portalHeading, current.branding?.portalHeading || ''),
+    welcomeMessage: keep(parsed.data.welcomeMessage, current.branding?.welcomeMessage || ''),
     logoUrl: parsed.data.logoUrl || current.branding?.logoUrl || '',
-    primaryColor: parsed.data.primaryColor,
-    secondaryColor: parsed.data.secondaryColor,
-    ssid: parsed.data.ssid,
-    helpText: parsed.data.helpText,
-    terms: parsed.data.terms,
-    supportPhone: parsed.data.supportPhone,
-    look: parsed.data.look || current.branding?.look || 'light',
+    primaryColor: parsed.data.primaryColor || current.branding?.primaryColor || '#1D78FF',
+    secondaryColor: parsed.data.secondaryColor || current.branding?.secondaryColor || '#10243A',
+    ssid: keep(parsed.data.ssid, current.branding?.ssid || current.wifiName || ''),
+    helpText: parsed.data.helpText ?? current.branding?.helpText ?? '',
+    terms: parsed.data.terms ?? current.branding?.terms ?? '',
+    supportPhone: keep(parsed.data.supportPhone, current.branding?.supportPhone || ''),
+    look: parsed.data.look || current.branding?.look || 'classic',
   };
   await writeLocalSettings({
     ...current,
-    businessName: parsed.data.businessName || current.businessName,
-    wifiName: parsed.data.ssid || current.wifiName,
+    businessName: branding.businessName || current.businessName,
+    wifiName: branding.ssid || current.wifiName,
     branding,
     announcement: {
       message: parsed.data.announcement ?? current.announcement?.message ?? '',

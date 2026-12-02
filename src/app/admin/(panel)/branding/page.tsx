@@ -97,6 +97,14 @@ export default function BrandingPage(){
             </div>
             <span className={`rounded-full px-2 py-1 text-xs ${dirty ? 'bg-amber-500 text-slate-950' : 'bg-emerald-900 text-emerald-200'}`}>{dirty ? 'Haijahifadhiwa' : 'Imehifadhiwa'}</span>
           </div>
+          <div className="mt-5 grid gap-3 md:grid-cols-2">
+            <label className="text-sm">Jina la biashara
+              <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={form.businessName} onChange={e => set('businessName', e.target.value)} />
+            </label>
+            <label className="text-sm">SSID / Wi-Fi
+              <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={form.ssid} onChange={e => set('ssid', e.target.value)} />
+            </label>
+          </div>
           <div className="mt-5">
             <div className="text-sm font-medium">1. Mtindo wa ukurasa wa mteja <span className="font-normal text-slate-400">· huduma ni zile zile, muonekano tu ndio tofauti</span></div>
             <select className="mt-2 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={form.look} onChange={e => set('look', e.target.value)}>
@@ -130,6 +138,12 @@ export default function BrandingPage(){
             <div className="text-sm font-medium">4. Simu ya msaada <span className="font-normal text-slate-400">· wateja wataiona</span></div>
             <input className="mt-2 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" placeholder="07XX XXX XXX" value={form.supportPhone} onChange={e => set('supportPhone', e.target.value)} />
           </div>
+          <label className="mt-5 block text-sm">Maelezo ya msaada
+            <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={form.helpText} onChange={e => set('helpText', e.target.value)} />
+          </label>
+          <label className="mt-3 block text-sm">Masharti
+            <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={form.terms} onChange={e => set('terms', e.target.value)} />
+          </label>
           {msg && <p className="mt-4 text-sm text-slate-300">{msg}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button type="button" onClick={save} disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold disabled:opacity-50">{saving ? 'Inahifadhi...' : 'Hifadhi muonekano'}</button>
@@ -165,6 +179,7 @@ export default function BrandingPage(){
         <label className="mt-3 block max-w-xs text-sm">Muda (siku)
           <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={form.announcementDays} onChange={e => set('announcementDays', e.target.value)} />
         </label>
+        <button type="button" onClick={save} disabled={saving} className="mt-4 rounded-lg bg-blue-600 px-4 py-2 font-semibold disabled:opacity-50">{saving ? 'Inahifadhi...' : 'Hifadhi tangazo'}</button>
       </section>
     </div>
   );

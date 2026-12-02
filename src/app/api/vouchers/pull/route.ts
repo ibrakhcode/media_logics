@@ -37,8 +37,12 @@ export async function GET(req: Request) {
   ];
   if (!vouchers.length) lines.push(':put "logics-vouchers-empty";');
 
-  for (const item of vouchers) {
-    if (item.status === 'NOT_ON_ROUTER') await updateStoredVoucher(item.id, { status: 'UNUSED' });
+  try {
+    for (const item of vouchers) {
+      if (item.status === 'NOT_ON_ROUTER') await updateStoredVoucher(item.id, { status: 'UNUSED' });
+    }
+  } catch {
+    /* Supabase is enough on Vercel; local JSON may be read-only. */
   }
 
   return new NextResponse(lines.join('\n') + '\n', {

@@ -30,8 +30,12 @@ function readVouchersJson(): StoredVoucher[] {
 }
 
 function writeVouchersJson(vouchers: StoredVoucher[]) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(vouchers, null, 2));
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(vouchers, null, 2));
+  } catch {
+    return;
+  }
 }
 
 function mapVoucher(row: any): StoredVoucher {

@@ -98,7 +98,7 @@ export async function POST(req: Request) {
   const token = crypto.randomBytes(16).toString('hex');
   const loginUrl = `${origin}/api/router/setup/${token}/login`;
   const fetchMode = loginUrl.startsWith('https') ? 'https' : 'http';
-  const loginHook = `on-login={:do { /tool fetch url=("${origin}/api/portal/used?user=" . $user . "&mac=" . $"mac-address" . "&ip=" . $address) mode=${fetchMode} check-certificate=no keep-result=no } on-error={}}`;
+  const loginHook = `on-login={:do { /tool fetch url="${origin}/api/portal/used" mode=${fetchMode} check-certificate=no http-method=post http-data=("user=" . $user . "&mac=" . $"mac-address" . "&ip=" . $address) keep-result=no } on-error={}}`;
   const captiveDns = ['connectivitycheck.gstatic.com', 'connectivitycheck.android.com', 'clients3.google.com', 'captive.apple.com', 'www.msftconnecttest.com', 'detectportal.firefox.com', 'neverssl.com', 'logics.wifi']
     .map(name => `:do { /ip dns static remove [find name="${name}"]; } on-error={};\n:do { /ip dns static add name="${name}" address=10.10.10.1; } on-error={};`)
     .join('\n');

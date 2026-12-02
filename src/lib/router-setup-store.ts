@@ -115,12 +115,47 @@ export async function saveRouterReport(token: string, report: { identity?: strin
   return Boolean(all[token]);
 }
 
+const HEARTBEAT_TOKEN = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+export async function saveRouterHeartbeat(report: { identity?: string; version?: string; board?: string }) {
+  const now = new Date().toISOString();
+  const all = readAllJson();
+  all[HEARTBEAT_TOKEN] = {
+    script: 'heartbeat',
+    portalUrl: all[HEARTBEAT_TOKEN]?.portalUrl || '',
+    createdAt: all[HEARTBEAT_TOKEN]?.createdAt || now,
+    fetchedAt: now,
+    report: {
+      identity: report.identity || all[HEARTBEAT_TOKEN]?.report?.identity || '',
+      version: report.version || all[HEARTBEAT_TOKEN]?.report?.version || '',
+      board: report.board || all[HEARTBEAT_TOKEN]?.report?.board || '',
+      reportedAt: now,
+    },
+  };
+  try { writeAllJson(all); } catch {}
+  const sb = supabaseAdmin();
+  if (!sb) return true;
+  const { error } = await sb.from('routers').upsert({
+    setup_token: HEARTBEAT_TOKEN,
+    portal_url: all[HEARTBEAT_TOKEN].portalUrl || 'https://media-logics-ibrakhcode.vercel.app',
+    script: 'heartbeat',
+    created_at: all[HEARTBEAT_TOKEN].createdAt,
+    fetched_at: now,
+    identity: all[HEARTBEAT_TOKEN].report?.identity || '',
+    routeros: all[HEARTBEAT_TOKEN].report?.version || '',
+    board: all[HEARTBEAT_TOKEN].report?.board || '',
+    reported_at: now,
+  }, { onConflict: 'setup_token' });
+  if (error) return false;
+  return true;
+}
+
 export async function latestSavedRouter() {
   const linked = await latestRouterCheckIn();
   const sb = supabaseAdmin();
   if (sb) {
     const { data, error } = await sb.from('routers').select('*').not('identity', 'is', null).order('reported_at', { ascending: false }).limit(1);
-    if (error) throw new Error(error.message);
+    if (error) return linked;
     const row = data?.[0];
     if (row) {
       const setup = mapSetup(row);
@@ -135,9 +170,7 @@ export async function latestRouterCheckIn() {
   const sb = supabaseAdmin();
   if (sb) {
     const { data, error } = await sb.from('routers').select('*').not('fetched_at', 'is', null).order('fetched_at', { ascending: false }).limit(1);
-    if (error) throw new Error(error.message);
-    const row = data?.[0];
-    if (row) return { token: row.setup_token, setup: mapSetup(row) };
+    if (!error && data?.[0]) return { token: data[0].setup_token, setup: mapSetup(data[0]) };
   }
   let best: { token: string; setup: StoredSetup } | null = null;
   for (const [token, setup] of Object.entries(readAllJson())) {

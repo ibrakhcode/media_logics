@@ -27,7 +27,7 @@ export default async function AdminDashboard() {
         <p className="text-sm text-slate-400">{settings.businessName || 'LOGICS MEDIA'} · {settings.wifiName || 'Wi-Fi hotspot'}</p>
       </section>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Card href="/admin/routers" label="Router" value={device.online ? 'Online' : 'Offline'} detail={device.name || settings.wifiName || 'Add a MikroTik router'} tone={device.online ? 'online' : 'offline'} />
+        <Card href="/admin/routers" label="Router" value={device.online ? 'Online' : 'Offline'} detail={device.name || settings.businessName || settings.wifiName || 'Waiting for router heartbeat'} tone={device.online ? 'online' : 'offline'} />
         <Card href="/admin/packages" label="Packages" value={String(packages.length)} detail={`${packages.filter(item => item.showOnPortal).length} on the portal`} />
         <Card href="/admin/tokens" label="Vouchers" value={String(vouchers.length)} detail={`${data.usedTokens ?? used.length} used`} />
         <Card href="/admin/devices" label="Phones" value={String(phones.length)} detail={`${phones.filter(item => item.internet).length} with internet`} />
@@ -37,10 +37,11 @@ export default async function AdminDashboard() {
       <section className="rounded-2xl border border-slate-700 bg-[#0f1c33] p-5">
         <h2 className="text-lg font-semibold">Router</h2>
         <div className="mt-3 grid gap-2 text-sm md:grid-cols-2">
-          <div>Name: {device.name || 'Unavailable'}</div>
-          <div>RouterOS: {device.version || 'Unavailable'}</div>
-          <div>Board: {device.board || 'Unavailable'}</div>
+          <div>Name: {device.name || settings.businessName || 'Unavailable until heartbeat'}</div>
+          <div>RouterOS: {device.version || 'Unavailable until heartbeat'}</div>
+          <div>Board: {device.board || 'Unavailable until heartbeat'}</div>
           <div>Host: {device.host || 'Unavailable'}</div>
+          <div className="md:col-span-2 text-slate-400">Vercel cannot open 192.168.1.1. Online is a ping from the router every 30s. Paste logics-devices if this stays Offline.</div>
         </div>
       </section>
 

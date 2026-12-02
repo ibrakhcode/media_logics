@@ -18,6 +18,7 @@ export type DeviceSnapshot = {
 };
 
 const filePath = path.join(process.cwd(), 'data', 'devices.json');
+let memory: DeviceSnapshot | null = null;
 
 function readDeviceJson(): DeviceSnapshot {
   try {
@@ -40,51 +41,57 @@ function writeDeviceJson(snapshot: DeviceSnapshot) {
 
 export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
   const sb = supabaseAdmin();
-  if (!sb) return readDeviceJson();
-  const [{ data: devices, error: deviceError }, { data: snaps, error: snapError }] = await Promise.all([
-    sb.from('devices').select('*').order('reported_at', { ascending: false }),
-    sb.from('device_snapshots').select('reported_at').order('reported_at', { ascending: false }).limit(1),
-  ]);
-  if (deviceError) throw new Error(deviceError.message);
-  if (snapError) throw new Error(snapError.message);
-  return {
-    reportedAt: snaps?.[0]?.reported_at || '',
-    devices: (devices || []).map(row => ({
-      mac: row.mac,
-      ip: row.ip || '',
-      name: row.name || 'Unknown',
-      model: row.model || 'Unavailable',
-      user: row.hotspot_user || '',
-      packageName: row.package_name || 'none',
-      internet: Boolean(row.internet),
-    })),
-  };
+  if (!sb) return memory || readDeviceJson();
+  try {
+    const [{ data: devices, error: deviceError }, { data: snaps, error: snapError }] = await Promise.all([
+      sb.from('devices').select('*').order('reported_at', { ascending: false }),
+      sb.from('device_snapshots').select('reported_at').order('reported_at', { ascending: false }).limit(1),
+    ]);
+    if (deviceError || snapError) return memory || readDeviceJson();
+    const reportedAt = snaps?.[0]?.reported_at || memory?.reportedAt || '';
+    return {
+      reportedAt,
+      devices: (devices || []).map(row => ({
+        mac: row.mac,
+        ip: row.ip || '',
+        name: row.name || 'Unknown',
+        model: row.model || 'Unavailable',
+        user: row.hotspot_user || '',
+        packageName: row.package_name || 'none',
+        internet: Boolean(row.internet),
+      })),
+    };
+  } catch {
+    return memory || readDeviceJson();
+  }
 }
 
 export async function saveDeviceSnapshot(devices: StoredDevice[]) {
   const snapshot: DeviceSnapshot = { reportedAt: new Date().toISOString(), devices };
+  memory = snapshot;
   writeDeviceJson(snapshot);
   const sb = supabaseAdmin();
   if (!sb) return snapshot;
-  const { error: snapError } = await sb.from('device_snapshots').insert({
-    reported_at: snapshot.reportedAt,
-    payload: devices,
-  });
-  if (snapError) throw new Error(snapError.message);
-  const { error: clearError } = await sb.from('devices').delete().neq('mac', '');
-  if (clearError) throw new Error(clearError.message);
-  if (devices.length) {
-    const { error } = await sb.from('devices').insert(devices.map(item => ({
-      mac: item.mac,
-      ip: item.ip,
-      name: item.name,
-      model: item.model,
-      hotspot_user: item.user,
-      package_name: item.packageName,
-      internet: item.internet,
+  try {
+    await sb.from('device_snapshots').insert({
       reported_at: snapshot.reportedAt,
-    })));
-    if (error) throw new Error(error.message);
+      payload: devices,
+    });
+    await sb.from('devices').delete().neq('mac', '');
+    if (devices.length) {
+      await sb.from('devices').insert(devices.map(item => ({
+        mac: item.mac,
+        ip: item.ip,
+        name: item.name,
+        model: item.model,
+        hotspot_user: item.user,
+        package_name: item.packageName,
+        internet: item.internet,
+        reported_at: snapshot.reportedAt,
+      })));
+    }
+  } catch {
+    return snapshot;
   }
   return snapshot;
 }
@@ -100,8 +107,7 @@ function clean(value: string, max = 80) {
 
 export function parseDeviceReport(text: string): StoredDevice[] | null {
   const raw = text.trim();
-  if (!raw) return null;
-  if (raw === 'none=1' || raw.startsWith('none=1;') || raw.startsWith('none=1\n')) return [];
+  if (!raw || raw === 'none=1' || raw.startsWith('none=1;') || raw.startsWith('none=1\n') || raw === 'ping=1') return [];
   const devices: StoredDevice[] = [];
   const seen = new Set<string>();
   for (const chunk of raw.split(/[;\n\r]+/)) {

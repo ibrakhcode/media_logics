@@ -2,12 +2,53 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=https://media-logics-ibrakhcode.vercel.app/portal?link-login=$(link-login)&amp;link-login-only=$(link-login-only)&amp;link-orig=$(link-orig)&amp;mac=$(mac)&amp;ip=$(ip)&amp;chap-id=$(chap-id)&amp;chap-challenge=$(chap-challenge)&amp;error=$(error)">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="2; url=https://media-logics-ibrakhcode.vercel.app/portal?link-login=$(link-login)&amp;link-login-only=$(link-login-only)&amp;link-orig=$(link-orig)&amp;mac=$(mac)&amp;ip=$(ip)&amp;chap-id=$(chap-id)&amp;chap-challenge=$(chap-challenge)&amp;error=$(error)">
   <title>ibrah logics Wi-Fi</title>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, sans-serif;
+      background: #07111f;
+      color: #e2e8f0;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: #0d1726;
+      border: 1px solid #1e3a5f;
+      border-radius: 16px;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p { margin: 0 0 20px; font-size: 14px; color: #94a3b8; }
+    a.btn {
+      display: block;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+    }
+  </style>
 </head>
 <body>
-  <p><a href="https://media-logics-ibrakhcode.vercel.app/portal?link-login=$(link-login)&amp;link-login-only=$(link-login-only)&amp;link-orig=$(link-orig)&amp;mac=$(mac)&amp;ip=$(ip)&amp;chap-id=$(chap-id)&amp;chap-challenge=$(chap-challenge)&amp;error=$(error)">Open the Wi-Fi portal</a></p>
-  <script>window.location.replace("https://media-logics-ibrakhcode.vercel.app/portal?link-login=$(link-login)&link-login-only=$(link-login-only)&link-orig=$(link-orig)&mac=$(mac)&ip=$(ip)&chap-id=$(chap-id)&chap-challenge=$(chap-challenge)&error=$(error)");</script>
+  <div class="card">
+    <h1>ibrah logics</h1>
+    <p>Opening the Wi-Fi portal. If nothing happens, tap the button.</p>
+    <a class="btn" id="portal" href="https://media-logics-ibrakhcode.vercel.app/portal?link-login=$(link-login)&amp;link-login-only=$(link-login-only)&amp;link-orig=$(link-orig)&amp;mac=$(mac)&amp;ip=$(ip)&amp;chap-id=$(chap-id)&amp;chap-challenge=$(chap-challenge)&amp;error=$(error)">Connect to the portal</a>
+  </div>
+  <script>
+    var u = "https://media-logics-ibrakhcode.vercel.app/portal?link-login=$(link-login)&link-login-only=$(link-login-only)&link-orig=$(link-orig)&mac=$(mac)&ip=$(ip)&chap-id=$(chap-id)&chap-challenge=$(chap-challenge)&error=$(error)";
+    setTimeout(function () { window.location.replace(u); }, 400);
+  </script>
 </body>
 </html>

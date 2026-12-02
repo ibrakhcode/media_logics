@@ -1,11 +1,12 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Wifi } from 'lucide-react';
 import { Great_Vibes } from 'next/font/google';
 import { portalIsLight, portalTheme } from '@/lib/portal-looks';
 import { hexMD5 } from '@/lib/md5';
 
 const script = Great_Vibes({ subsets: ['latin'], weight: '400' });
+const HALO = '255614818024';
 
 function chapPassword(token: string, chapId: string, chapChallenge: string) {
   return hexMD5(`${chapId}${token}${chapChallenge}`);
@@ -16,9 +17,12 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
   const [token, setToken] = useState(params.username || '');
   const [pickOpen, setPickOpen] = useState(false);
   const [payItem, setPayItem] = useState<any>(null);
+  const [phone, setPhone] = useState('');
+  const [payId, setPayId] = useState('');
+  const [payStatus, setPayStatus] = useState('');
   const [msg, setMsg] = useState(params.error ? `Router error: ${params.error}` : '');
   const [loading, setLoading] = useState(false);
-  const waNumber = String(whatsapp.requestNumber || '255614818024').replace(/[^0-9]/g, '');
+  const waNumber = String(whatsapp.requestNumber || HALO).replace(/[^0-9]/g, '');
 
   function waHref(item: any) {
     const price = item ? (item.price > 0 ? `TZS ${item.price}` : 'Bure') : '';
@@ -27,6 +31,22 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
       : 'Hello, I need a Wi-Fi token.';
     return `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
   }
+
+  useEffect(() => {
+    if (!payId || !phone || payStatus === 'confirmed' || payStatus === 'rejected') return;
+    const timer = setInterval(async () => {
+      const response = await fetch(`/api/payments?id=${encodeURIComponent(payId)}&phone=${encodeURIComponent(phone)}`, { cache: 'no-store' });
+      const body = await response.json().catch(() => ({}));
+      if (!body.ok) return;
+      setPayStatus(body.data.status);
+      if (body.data.status === 'confirmed' && body.data.voucherToken) {
+        setToken(body.data.voucherToken);
+        setMsg(`Vocha: ${body.data.voucherToken}. Bonyeza Unganisha.`);
+      }
+      if (body.data.status === 'rejected') setMsg('Malipo hayajakubaliwa. Omba token kwa WhatsApp au jaribu tena.');
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [payId, phone, payStatus]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg('Validating token...'); setLoading(true);
@@ -54,6 +74,27 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
     finally { setLoading(false); }
   }
 
+  async function paid() {
+    setMsg('');
+    const response = await fetch('/api/payments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ packageId: payItem.id, phone, mac: params.mac || '', ip: params.ip || '' }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.ok === false) { setMsg(body.error || 'Could not record payment'); return; }
+    setPayId(body.data.id);
+    setPayStatus('pending');
+    setMsg('Subiri. Admin ataona pesa kwenye Revenue kisha vocha itaonekana hapa. Usitie PIN hapa.');
+  }
+
+  function closePay() {
+    setPayItem(null);
+    setPickOpen(false);
+    setPayId('');
+    setPayStatus('');
+  }
+
   return (
     <div className="overflow-hidden rounded-[28px] border-4 border-white/80 bg-white text-slate-900 shadow-2xl">
       <div className="px-4 pb-3 pt-3 text-center" style={{ background: `linear-gradient(180deg, ${theme.header} 0%, ${theme.headerDeep} 100%)`, color: theme.ink }}>
@@ -79,7 +120,8 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
             {loading ? 'Inaunganisha...' : 'Unganisha'}
           </button>
         </form>
-        <button type="button" onClick={() => { setPickOpen(true); setPayItem(null); }} className="mt-2 w-full rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Sina vocha · Nunua kifurushi</button>
+        <button type="button" onClick={() => { setPickOpen(true); setPayItem(null); setPayId(''); setPayStatus(''); }} className="mt-2 w-full rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Sina vocha · Nunua kifurushi</button>
+        <a className="mt-2 block w-full rounded-xl bg-slate-800 px-3 py-2 text-center text-xs font-semibold text-white" href={waHref(null)}>Request token · WhatsApp +{waNumber}</a>
         {msg && <div className="mt-2 text-center text-xs text-slate-700">{msg}</div>}
         <div className="mt-2 border-t-4 border-yellow-400 pt-1 text-center text-[10px] text-slate-500">LOGICS MEDIA</div>
         {branding.supportPhone ? <div className="mt-1 text-center text-[11px] text-slate-500">Simu ya msaada: {branding.supportPhone}</div> : null}
@@ -105,7 +147,8 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setPickOpen(false)} className="mt-3 w-full rounded-lg border border-slate-200 py-2 text-sm">Funga</button>
+            <a className="mt-3 block w-full rounded-xl bg-slate-800 px-3 py-2 text-center text-sm font-semibold text-white" href={waHref(null)}>Request token · WhatsApp</a>
+            <button type="button" onClick={() => setPickOpen(false)} className="mt-2 w-full rounded-lg border border-slate-200 py-2 text-sm">Funga</button>
           </div>
         </div>
       ) : null}
@@ -113,12 +156,18 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
       {payItem ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-4 text-center text-slate-900 shadow-2xl">
-            <h2 className="text-base font-semibold">Lipa</h2>
+            <h2 className="text-base font-semibold">Lipa HaloPesa</h2>
             <p className="mt-2 text-sm font-medium">{payItem.name}</p>
             <p className="mt-1 text-lg font-bold">{payItem.price > 0 ? `TZS ${payItem.price}` : 'Bure'}</p>
-            <p className="mt-2 text-xs text-slate-600">Lipa kwa WhatsApp. Baada ya kulipa utapewa namba ya vocha. Iandike hapa kisha Unganisha. Router haitoi internet hadi vocha iingie.</p>
-            <a className="mt-3 block rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white" href={waHref(payItem)}>Lipa kwa WhatsApp +{waNumber}</a>
-            <button type="button" onClick={() => setPayItem(null)} className="mt-2 w-full rounded-lg border border-slate-200 py-2 text-sm">Rudi</button>
+            <p className="mt-2 text-xs text-slate-600">Tuma pesa kwenye HaloPesa <strong>+{HALO}</strong> kwa kiasi hicho. PIN ni kwenye simu yako tu, si hapa.</p>
+            <label className="mt-3 block text-left text-xs text-slate-600">Namba yako</label>
+            <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" value={phone} onChange={event => setPhone(event.target.value)} placeholder="0712 000 000" />
+            <p className="mt-2 text-left text-xs text-slate-500">Kiasi: TZS {payItem.price} (hakibadiliki)</p>
+            {payStatus === 'pending' ? <p className="mt-2 text-xs text-amber-700">Inasubiri admin ahakikishe malipo...</p> : null}
+            {payStatus === 'confirmed' ? <p className="mt-2 text-xs text-emerald-700">Malipo yamepokelewa. Vocha imejaa. Unganisha.</p> : null}
+            <button type="button" disabled={!phone || payStatus === 'pending' || payStatus === 'confirmed'} onClick={paid} className="mt-3 w-full rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Nimelipa HaloPesa</button>
+            <a className="mt-2 block w-full rounded-xl bg-slate-800 px-3 py-2 text-sm font-semibold text-white" href={waHref(payItem)}>Sitaki kulipa · Request token</a>
+            <button type="button" onClick={() => payStatus ? closePay() : setPayItem(null)} className="mt-2 w-full rounded-lg border border-slate-200 py-2 text-sm">Rudi</button>
           </div>
         </div>
       ) : null}

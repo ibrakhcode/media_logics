@@ -11,6 +11,7 @@ const titles: Record<string, string> = {
   '/admin/sessions': 'Active sessions',
   '/admin/packages': 'Packages',
   '/admin/tokens': 'Vouchers',
+  '/admin/revenue': 'Revenue',
   '/admin/sales': 'Sales',
   '/admin/profiles': 'Token Profiles',
   '/admin/branding': 'Portal Branding',

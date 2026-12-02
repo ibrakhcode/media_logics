@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { isUuid, supabaseAdmin } from '@/lib/supabase/admin';
 
 export type PaymentStatus = 'pending' | 'confirmed' | 'rejected';
 
@@ -43,6 +44,40 @@ function writeJson(items: StoredPayment[]) {
   }
 }
 
+function mapPayment(row: any): StoredPayment {
+  return {
+    id: row.id,
+    phone: row.phone,
+    packageId: row.package_id || '',
+    packageName: row.package_name || '',
+    amount: Number(row.amount) || 0,
+    status: row.status,
+    voucherId: row.voucher_id || undefined,
+    voucherToken: row.voucher_token || undefined,
+    mac: row.mac || undefined,
+    ip: row.ip || undefined,
+    createdAt: row.created_at,
+    confirmedAt: row.confirmed_at || undefined,
+  };
+}
+
+function paymentRow(item: StoredPayment) {
+  return {
+    id: isUuid(item.id) ? item.id : crypto.randomUUID(),
+    phone: item.phone,
+    package_id: isUuid(item.packageId) ? item.packageId : null,
+    package_name: item.packageName,
+    amount: item.amount,
+    status: item.status,
+    voucher_id: isUuid(item.voucherId) ? item.voucherId : null,
+    voucher_token: item.voucherToken || null,
+    mac: item.mac || null,
+    ip: item.ip || null,
+    created_at: item.createdAt,
+    confirmed_at: item.confirmedAt || null,
+  };
+}
+
 export function normalizeTzPhone(raw: string) {
   const digits = String(raw || '').replace(/[^0-9]/g, '');
   if (digits.startsWith('255') && digits.length === 12) return digits;
@@ -52,7 +87,11 @@ export function normalizeTzPhone(raw: string) {
 }
 
 export async function readPayments(): Promise<StoredPayment[]> {
-  return readJson().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const sb = supabaseAdmin();
+  if (!sb) return readJson().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const { data, error } = await sb.from('payments').select('*').order('created_at', { ascending: false });
+  if (error) return readJson().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return (data || []).map(mapPayment);
 }
 
 export async function createPayment(input: Omit<StoredPayment, 'id' | 'status' | 'createdAt'>): Promise<StoredPayment> {
@@ -62,6 +101,11 @@ export async function createPayment(input: Omit<StoredPayment, 'id' | 'status' |
     status: 'pending',
     createdAt: new Date().toISOString(),
   };
+  const sb = supabaseAdmin();
+  if (sb) {
+    const { error } = await sb.from('payments').insert(paymentRow(item));
+    if (error) throw new Error(error.message);
+  }
   const list = readJson();
   list.push(item);
   writeJson(list);
@@ -76,6 +120,11 @@ export async function updatePayment(id: string, patch: Partial<StoredPayment>) {
   const current = await findPayment(id);
   if (!current) return null;
   const next = { ...current, ...patch, id: current.id };
+  const sb = supabaseAdmin();
+  if (sb) {
+    const { error } = await sb.from('payments').update(paymentRow(next)).eq('id', current.id);
+    if (error) throw new Error(error.message);
+  }
   writeJson(readJson().map(item => item.id === id ? next : item));
   return next;
 }

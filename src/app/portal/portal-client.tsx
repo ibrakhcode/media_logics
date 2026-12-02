@@ -104,26 +104,26 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
         <div className={`${script.className} text-3xl leading-none`}>Karibu</div>
         <h1 className="mt-0.5 text-2xl font-semibold lowercase leading-tight tracking-tight" style={{ color: theme.name }}>{branding.businessName}</h1>
         <div className="mx-auto mt-1.5 h-0.5 w-24 bg-yellow-400" />
-        <p className="mt-1 text-[11px]" style={{ color: theme.ink, opacity: 0.9 }}>Andika namba ya vocha au nunua kifurushi</p>
+        <p className="mt-1 text-[11px]" style={{ color: theme.ink, opacity: 0.9 }}>Tumia vocha au nunua kifurushi</p>
       </div>
       <div className="px-3 pb-3 pt-2.5">
         <form onSubmit={submit} className="space-y-2">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-2">
             <div className="mb-1.5 flex items-center gap-2 text-[11px] font-medium text-slate-600">
               <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-900 text-white"><Wifi size={12} /></span>
-              Namba ya vocha
+              Tumia vocha
             </div>
             <input className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900" value={token} onChange={event => setToken(event.target.value)} placeholder="Namba ya vocha" required />
           </div>
-          <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2f6bff] px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">
+          <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2f6bff] px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
             <Wifi size={14} />
             {loading ? 'Inaunganisha...' : 'Unganisha'}
           </button>
         </form>
-        <button type="button" onClick={() => { setPickOpen(true); setPayItem(null); setPayId(''); setPayStatus(''); }} className="mt-2 w-full rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Sina vocha · Nunua kifurushi</button>
-        <a className="mt-2 block w-full rounded-xl bg-slate-800 px-3 py-2 text-center text-xs font-semibold text-white" href={waHref(null)}>Request token · WhatsApp +{waNumber}</a>
+        <div className="my-2 text-center text-[10px] tracking-[0.35em] text-slate-400">AU</div>
+        <button type="button" onClick={() => { setPickOpen(true); setPayItem(null); setPayId(''); setPayStatus(''); }} className="w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white">Nunua kifurushi</button>
         {msg && <div className="mt-2 text-center text-xs text-slate-700">{msg}</div>}
-        <div className="mt-2 border-t-4 border-yellow-400 pt-1 text-center text-[10px] text-slate-500">LOGICS MEDIA</div>
+        <div className="mt-3 border-t-4 border-yellow-400 pt-2 text-center text-[10px] text-slate-500">LOGICS MEDIA</div>
         {branding.supportPhone ? <div className="mt-1 text-center text-[11px] text-slate-500">Simu ya msaada: {branding.supportPhone}</div> : null}
         {!preview && (
           <div className="mt-1.5 space-y-1 text-center text-[10px] text-slate-500">
@@ -132,6 +132,7 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
             {branding.terms ? <div>Terms: {branding.terms}</div> : null}
           </div>
         )}
+        <a className="mt-3 block text-center text-[11px] text-slate-500 underline" href={waHref(null)}>Request token · WhatsApp +{waNumber}</a>
       </div>
 
       {pickOpen && !payItem ? (
@@ -147,8 +148,8 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
                 </button>
               ))}
             </div>
-            <a className="mt-3 block w-full rounded-xl bg-slate-800 px-3 py-2 text-center text-sm font-semibold text-white" href={waHref(null)}>Request token · WhatsApp</a>
-            <button type="button" onClick={() => setPickOpen(false)} className="mt-2 w-full rounded-lg border border-slate-200 py-2 text-sm">Funga</button>
+            <button type="button" onClick={() => setPickOpen(false)} className="mt-3 w-full rounded-lg border border-slate-200 py-2 text-sm">Funga</button>
+            <a className="mt-2 block text-center text-[11px] text-slate-500 underline" href={waHref(null)}>Request token</a>
           </div>
         </div>
       ) : null}
@@ -156,18 +157,18 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
       {payItem ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-4 text-center text-slate-900 shadow-2xl">
-            <h2 className="text-base font-semibold">Lipa HaloPesa</h2>
+            <h2 className="text-base font-semibold">Lipa</h2>
             <p className="mt-2 text-sm font-medium">{payItem.name}</p>
             <p className="mt-1 text-lg font-bold">{payItem.price > 0 ? `TZS ${payItem.price}` : 'Bure'}</p>
-            <p className="mt-2 text-xs text-slate-600">Tuma pesa kwenye HaloPesa <strong>+{HALO}</strong> kwa kiasi hicho. PIN ni kwenye simu yako tu, si hapa.</p>
+            <p className="mt-2 text-xs text-slate-600">Tuma HaloPesa <strong>+{HALO}</strong> kiasi hicho kwenye simu yako. PIN si hapa. Admin atathibitisha kwenye Revenue kisha Unganisha.</p>
             <label className="mt-3 block text-left text-xs text-slate-600">Namba yako</label>
             <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" value={phone} onChange={event => setPhone(event.target.value)} placeholder="0712 000 000" />
             <p className="mt-2 text-left text-xs text-slate-500">Kiasi: TZS {payItem.price} (hakibadiliki)</p>
             {payStatus === 'pending' ? <p className="mt-2 text-xs text-amber-700">Inasubiri admin ahakikishe malipo...</p> : null}
             {payStatus === 'confirmed' ? <p className="mt-2 text-xs text-emerald-700">Malipo yamepokelewa. Vocha imejaa. Unganisha.</p> : null}
-            <button type="button" disabled={!phone || payStatus === 'pending' || payStatus === 'confirmed'} onClick={paid} className="mt-3 w-full rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Nimelipa HaloPesa</button>
-            <a className="mt-2 block w-full rounded-xl bg-slate-800 px-3 py-2 text-sm font-semibold text-white" href={waHref(payItem)}>Sitaki kulipa · Request token</a>
+            <button type="button" disabled={!phone || payStatus === 'pending' || payStatus === 'confirmed'} onClick={paid} className="mt-3 w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-60">Lipa</button>
             <button type="button" onClick={() => payStatus ? closePay() : setPayItem(null)} className="mt-2 w-full rounded-lg border border-slate-200 py-2 text-sm">Rudi</button>
+            <a className="mt-2 block text-center text-[11px] text-slate-500 underline" href={waHref(payItem)}>Request token</a>
           </div>
         </div>
       ) : null}

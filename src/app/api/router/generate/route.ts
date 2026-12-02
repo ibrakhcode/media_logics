@@ -134,7 +134,7 @@ ${captiveDns}
 ${portalForward}
 /ip hotspot profile set [find name=logics-hs] hotspot-address=10.10.10.1
 /ip hotspot profile set [find name=logics-hs] html-directory=hotspot
-/ip hotspot profile set [find name=logics-hs] login-by=http-pap,http-chap
+/ip hotspot profile set [find name=logics-hs] login-by=http-pap
 :do { /tool fetch url="${origin}/hotspot-login.html" mode=${fetchMode} check-certificate=no dst-path=hotspot/login.html; } on-error={ :do { /tool fetch url="${loginUrl}" mode=${fetchMode} check-certificate=no dst-path=hotspot/login.html; } on-error={ :log warning "LOGICS_MEDIA: could not download the login page"; }; };
 :do { /ip hotspot remove [find name=logics]; } on-error={};
 :do { /ip hotspot add name=logics interface=logics-hs-br address-pool=logics-pool profile=logics-hs disabled=no; } on-error={ /ip hotspot set [find name=logics] interface=logics-hs-br address-pool=logics-pool profile=logics-hs disabled=no; };
@@ -159,7 +159,7 @@ ${deviceReportRouterLines(origin)}`
 ${wireless}
 
 # 4) Hotspot profile for HTTP login/redirect. The phone is sent to the package portal before internet.
-:do { /ip hotspot profile add name=logics-hs login-by=http-pap,http-chap html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; } on-error={ /ip hotspot profile set [find name=logics-hs] login-by=http-pap,http-chap html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; };
+:do { /ip hotspot profile add name=logics-hs login-by=http-pap html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; } on-error={ /ip hotspot profile set [find name=logics-hs] login-by=http-pap html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; };
 
 # 5) Walled garden to allow portal and WhatsApp before authentication
 :do { /ip hotspot walled-garden add dst-host="${esc(gardenHost)}" comment="LOGICS portal" place-before=0; } on-error={};

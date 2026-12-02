@@ -160,7 +160,8 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
             <h2 className="text-base font-semibold">Lipa</h2>
             <p className="mt-2 text-sm font-medium">{payItem.name}</p>
             <p className="mt-1 text-lg font-bold">{payItem.price > 0 ? `TZS ${payItem.price}` : 'Bure'}</p>
-            <p className="mt-2 text-xs text-slate-600">Tuma HaloPesa <strong>+{HALO}</strong> kiasi hicho kwenye simu yako. PIN si hapa. Admin atathibitisha kwenye Revenue kisha Unganisha.</p>
+            <p className="mt-2 text-sm font-semibold">Ibrahim Msambwe</p>
+            <p className="mt-1 text-xs text-slate-600">Tuma HaloPesa kwa <strong>Ibrahim Msambwe</strong> namba <strong>+{HALO}</strong>. PIN ni kwenye simu yako, si hapa. Admin atathibitisha kwenye Revenue kisha Unganisha.</p>
             <label className="mt-3 block text-left text-xs text-slate-600">Namba yako</label>
             <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" value={phone} onChange={event => setPhone(event.target.value)} placeholder="0712 000 000" />
             <p className="mt-2 text-left text-xs text-slate-500">Kiasi: TZS {payItem.price} (hakibadiliki)</p>

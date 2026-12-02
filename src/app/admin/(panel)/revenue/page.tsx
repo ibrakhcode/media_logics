@@ -64,7 +64,7 @@ export default function RevenuePage() {
       </div>
       <ListPanel
         title="Revenue"
-        description="HaloPesa to +255614818024. Confirm only after you see the money. Confirm creates a voucher. Access is Unganisha on the portal, not PIN."
+        description="HaloPesa to Ibrahim Msambwe +255614818024. Confirm only after you see the money. Confirm creates a voucher. Access is Unganisha on the portal, not PIN."
         query={q}
         onQuery={setQ}
         onSearch={() => load(q, status)}

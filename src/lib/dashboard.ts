@@ -1,12 +1,8 @@
-import { getActiveConfig, probeRouterReachable } from '@/lib/mikrotik/client';
+import { getActiveConfig, isPrivateLanHost, probeRouterReachable } from '@/lib/mikrotik/client';
 import { readDeviceSnapshot } from '@/lib/device-store';
 import { readActiveSessions } from '@/lib/mikrotik/usage-hook';
 import { latestSavedRouter } from '@/lib/router-setup-store';
 import { markActiveVouchers, readVouchers } from '@/lib/voucher-store';
-
-function isPrivateHost(host?: string) {
-  return Boolean(host && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/i.test(host));
-}
 
 export async function loadDashboardData() {
   const saved = await latestSavedRouter();
@@ -23,7 +19,7 @@ export async function loadDashboardData() {
     linked: Boolean(saved?.setup.fetchedAt || saved?.setup.report || reporting),
     online: reporting,
   };
-  const onlinePromise = reporting || isPrivateHost(cfg?.host)
+  const onlinePromise = reporting || isPrivateLanHost(cfg?.host)
     ? Promise.resolve(reporting)
     : probeRouterReachable();
   const data = {
@@ -39,7 +35,9 @@ export async function loadDashboardData() {
     active: [] as any[],
     warning: '',
   };
-  if (!cfg) return { ok: true, data: { ...data, device: { ...device, online: await onlinePromise } } };
+  if (!cfg || (process.env.VERCEL && isPrivateLanHost(cfg.host))) {
+    return { ok: true, data: { ...data, device: { ...device, online: await onlinePromise } } };
+  }
   try {
     const active = await readActiveSessions();
     await markActiveVouchers(active);

@@ -29,6 +29,10 @@ function timeoutSeconds(value: number) {
   return value > 120 ? Math.max(1, Math.round(value / 1000)) : value;
 }
 
+export function isPrivateLanHost(host?: string) {
+  return Boolean(host && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/i.test(host));
+}
+
 function envConfig(): RouterConnConfig | null {
   const host = process.env.MIKROTIK_HOST || '';
   const user = process.env.MIKROTIK_USER || '';
@@ -53,6 +57,7 @@ export function probeRouterReachable(host?: string, port?: number, timeoutMs = 2
   const targetHost = host || cfg?.host;
   const targetPort = port || cfg?.port || 8728;
   if (!targetHost) return Promise.resolve(false);
+  if (process.env.VERCEL && isPrivateLanHost(targetHost)) return Promise.resolve(false);
   return new Promise(resolve => {
     const socket = net.connect({ host: targetHost, port: targetPort });
     const done = (ok: boolean) => {
@@ -101,6 +106,9 @@ export async function withRouter<T>(fn: (conn: RouterOSAPI) => Promise<T>, overr
   if (!cfg || !cfg.host || !cfg.user) {
     setConnectionState({ status: 'unconfigured', message: 'Router not configured' });
     throw new Error('Router not configured');
+  }
+  if (process.env.VERCEL && isPrivateLanHost(cfg.host)) {
+    throw new Error('This cloud site cannot log in to a LAN router. Tokens are pulled by the MikroTik script.');
   }
   const conn = new RouterOSAPI({
     host: cfg.host,

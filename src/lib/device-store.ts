@@ -30,8 +30,12 @@ function readDeviceJson(): DeviceSnapshot {
 }
 
 function writeDeviceJson(snapshot: DeviceSnapshot) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(snapshot, null, 2));
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(snapshot, null, 2));
+  } catch {
+    return;
+  }
 }
 
 export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {

@@ -40,7 +40,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
                 const Icon = item.icon;
                 const active = pathname === item.href;
                 return (
-                  <Link key={item.href} href={item.href} onClick={onNavigate} className={cn('flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-white/[0.06] hover:text-white', active && 'bg-white/[0.08] font-medium text-white')}>
+                  <Link key={item.href} href={item.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={cn('flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-white/[0.06] hover:text-white', active && 'bg-white/[0.08] font-medium text-white')}>
                     <Icon size={16} />
                     <span className="truncate">{item.label}</span>
                   </Link>

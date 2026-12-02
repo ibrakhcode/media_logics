@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin login · LOGICS_MEDIA</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Segoe UI, sans-serif; background: #10243A; color: #10243A; }
+    form { width: min(420px, calc(100% - 32px)); background: #fff; border-radius: 12px; padding: 24px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    p { margin: 0 0 16px; color: #475569; font-size: 14px; }
+    label { display: block; margin-bottom: 12px; font-size: 14px; }
+    input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    button { width: 100%; background: #008B8B; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+    .error { min-height: 20px; color: #b91c1c; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <form id="login-form">
+    <h1>LOGICS_MEDIA</h1>
+    <p>Enterprises · Wi-Fi Hotspot</p>
+    <label>Username
+      <input name="username" autocomplete="username" required />
+    </label>
+    <label>Password
+      <input name="password" type="password" autocomplete="current-password" required />
+    </label>
+    <p class="error" id="error"></p>
+    <button type="submit">Sign in</button>
+  </form>
+  <script>
+    const form = document.getElementById('login-form');
+    const error = document.getElementById('error');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      error.textContent = '';
+      const data = new FormData(form);
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: data.get('username'),
+          password: data.get('password'),
+        }),
+      });
+      const body = await response.json().catch(() => ({ ok: false, error: 'Login failed' }));
+      if (!response.ok || !body.ok) {
+        error.textContent = body.error || 'Invalid credentials';
+        return;
+      }
+      window.location.href = body.redirect || '/admin';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LOGICS_MEDIA Wi-Fi Login</title>
+  $(if chap-id)
+  <script src="/md5.js"></script>
+  <script>
+    function doLogin() {
+      document.login.password.value = hexMD5('$(chap-id)' + document.login.plain.value + '$(chap-challenge)');
+      document.login.submit(); return false;
+    }
+  </script>
+  $(endif)
+  <style>body{font-family:system-ui,Arial,sans-serif;background:#f5f7fb;margin:0;padding:24px}.card{max-width:420px;margin:40px auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px}h1{margin:0 0 8px;color:#10243A}label{display:block;margin:10px 0 4px}input{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px}button{margin-top:14px;width:100%;padding:10px;background:#008B8B;color:#fff;border:0;border-radius:8px;font-weight:600}.muted{color:#6b7280;font-size:13px}.err{color:#dc2626;margin-top:8px}</style>
+</head>
+<body>
+  <div class="card">
+    <h1>LOGICS_MEDIA ENTERPRISES</h1>
+    <p class="muted">Enter your Wi-Fi access token to connect.</p>
+    $(if error)<div class="err">$(error)</div>$(endif)
+    <form name="login" action="$(link-login-only)" method="post" $(if chap-id)onSubmit="return doLogin()"$(endif)>
+      <input type="hidden" name="dst" value="$(link-orig)">
+      <input type="hidden" name="popup" value="true">
+      <input type="hidden" name="password">
+      <label>Token / Username</label>
+      <input name="username" type="text" value="$(username)" required autofocus>
+      $(if chap-id)
+      <label>Password</label>
+      <input name="plain" type="password" required>
+      $(else)
+      <label>Password (same as token if required)</label>
+      <input name="password_input" type="password" oninput="document.login.password.value=this.value">
+      $(endif)
+      <button type="submit">Connect</button>
+    </form>
+    <p class="muted" style="margin-top:12px">MAC: $(mac) · IP: $(ip)</p>
+    <p class="muted">If redirected from portal, you may be sent to the branded portal automatically.</p>
+  </div>
+  <script>
+    // Optional: redirect users to external branded portal if desired (configure server URL)
+    // window.location.href = 'https://PORTAL_HOST/portal' + window.location.search;
+  </script>
+</body>
+</html>

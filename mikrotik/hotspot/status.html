@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Status</title>
+$(if refresh-timeout)<meta http-equiv="refresh" content="$(refresh-timeout-secs)">$(endif)
+<style>body{font-family:system-ui,Arial;background:#f5f7fb;padding:24px}.card{max-width:520px;margin:40px auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px}table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #eee}a{color:#008B8B}</style></head>
+<body><div class="card"><h2>LOGICS_MEDIA ENTERPRISES - Connected</h2>
+<table>
+<tr><td>User</td><td>$(username)</td></tr>
+<tr><td>IP</td><td>$(ip)</td></tr>
+<tr><td>MAC</td><td>$(mac)</td></tr>
+<tr><td>Uptime</td><td>$(uptime)</td></tr>
+<tr><td>Bytes In/Out</td><td>$(bytes-in-nice) / $(bytes-out-nice)</td></tr>
+<tr><td>Time Left</td><td>$(session-time-left)</td></tr>
+</table>
+<p style="margin-top:12px"><a href="$(link-logout)">Logout</a></p>
+</div></body></html>

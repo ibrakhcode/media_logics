@@ -1,0 +1,122 @@
+import fs from 'fs';
+import path from 'path';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export type StoredDevice = {
+  mac: string;
+  ip: string;
+  name: string;
+  model: string;
+  user: string;
+  packageName: string;
+  internet: boolean;
+};
+
+export type DeviceSnapshot = {
+  reportedAt: string;
+  devices: StoredDevice[];
+};
+
+const filePath = path.join(process.cwd(), 'data', 'devices.json');
+
+function readDeviceJson(): DeviceSnapshot {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const devices = Array.isArray(parsed?.devices) ? parsed.devices : [];
+    return { reportedAt: String(parsed?.reportedAt || ''), devices };
+  } catch {
+    return { reportedAt: '', devices: [] };
+  }
+}
+
+function writeDeviceJson(snapshot: DeviceSnapshot) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(snapshot, null, 2));
+}
+
+export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
+  const sb = supabaseAdmin();
+  if (!sb) return readDeviceJson();
+  const [{ data: devices, error: deviceError }, { data: snaps, error: snapError }] = await Promise.all([
+    sb.from('devices').select('*').order('reported_at', { ascending: false }),
+    sb.from('device_snapshots').select('reported_at').order('reported_at', { ascending: false }).limit(1),
+  ]);
+  if (deviceError) throw new Error(deviceError.message);
+  if (snapError) throw new Error(snapError.message);
+  return {
+    reportedAt: snaps?.[0]?.reported_at || '',
+    devices: (devices || []).map(row => ({
+      mac: row.mac,
+      ip: row.ip || '',
+      name: row.name || 'Unknown',
+      model: row.model || 'Unavailable',
+      user: row.hotspot_user || '',
+      packageName: row.package_name || 'none',
+      internet: Boolean(row.internet),
+    })),
+  };
+}
+
+export async function saveDeviceSnapshot(devices: StoredDevice[]) {
+  const snapshot: DeviceSnapshot = { reportedAt: new Date().toISOString(), devices };
+  writeDeviceJson(snapshot);
+  const sb = supabaseAdmin();
+  if (!sb) return snapshot;
+  const { error: snapError } = await sb.from('device_snapshots').insert({
+    reported_at: snapshot.reportedAt,
+    payload: devices,
+  });
+  if (snapError) throw new Error(snapError.message);
+  const { error: clearError } = await sb.from('devices').delete().neq('mac', '');
+  if (clearError) throw new Error(clearError.message);
+  if (devices.length) {
+    const { error } = await sb.from('devices').insert(devices.map(item => ({
+      mac: item.mac,
+      ip: item.ip,
+      name: item.name,
+      model: item.model,
+      hotspot_user: item.user,
+      package_name: item.packageName,
+      internet: item.internet,
+      reported_at: snapshot.reportedAt,
+    })));
+    if (error) throw new Error(error.message);
+  }
+  return snapshot;
+}
+
+function fieldValue(chunk: string, key: string) {
+  const part = chunk.split('|').find(item => item.startsWith(`${key}=`));
+  return part ? part.slice(key.length + 1).trim() : '';
+}
+
+function clean(value: string, max = 80) {
+  return value.replace(/[\r\n\t]/g, ' ').trim().slice(0, max);
+}
+
+export function parseDeviceReport(text: string): StoredDevice[] | null {
+  const raw = text.trim();
+  if (!raw) return null;
+  if (raw === 'none=1' || raw.startsWith('none=1;') || raw.startsWith('none=1\n')) return [];
+  const devices: StoredDevice[] = [];
+  const seen = new Set<string>();
+  for (const chunk of raw.split(/[;\n\r]+/)) {
+    const row = chunk.trim();
+    if (!row || row === 'none=1') continue;
+    const mac = clean(fieldValue(row, 'mac'), 32).toUpperCase();
+    if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac) || seen.has(mac)) continue;
+    seen.add(mac);
+    const auth = clean(fieldValue(row, 'auth'), 8).toLowerCase();
+    devices.push({
+      mac,
+      ip: clean(fieldValue(row, 'ip').split('/')[0], 45),
+      name: clean(fieldValue(row, 'name')) || 'Unknown',
+      model: clean(fieldValue(row, 'model')) || 'Unavailable',
+      user: clean(fieldValue(row, 'user'), 64),
+      packageName: clean(fieldValue(row, 'profile')) || 'none',
+      internet: auth === 'true' || auth === 'yes' || auth === '1',
+    });
+    if (devices.length >= 500) break;
+  }
+  return devices;
+}

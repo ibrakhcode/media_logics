@@ -107,7 +107,7 @@ export async function withRouter<T>(fn: (conn: RouterOSAPI) => Promise<T>, overr
     port: cfg.port,
     user: cfg.user,
     password: cfg.password,
-    tls: cfg.tls,
+    tls: cfg.tls ? {} : undefined,
     timeout: timeoutSeconds(cfg.timeout || 7),
   });
   useLegacyLogin(conn);

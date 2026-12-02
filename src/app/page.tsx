@@ -9,7 +9,7 @@ const cards = [
   { icon: Router, title: 'Linked router', text: 'Identity, RouterOS, board, and host stay on the dashboard.' },
 ];
 
-export default function Home() {
+export default async function Home() {
   const saved = await readLocalSettings();
   const businessName = saved.businessName || 'ibrah logics';
 

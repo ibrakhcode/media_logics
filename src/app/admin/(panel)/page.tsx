@@ -27,7 +27,7 @@ export default async function AdminDashboard() {
         <p className="text-sm text-slate-400">{settings.businessName || 'LOGICS MEDIA'} · {settings.wifiName || 'Wi-Fi hotspot'}</p>
       </section>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Card href="/admin/status" label="Router" value={device.online ? 'Online' : 'Offline'} detail={device.name || settings.businessName || settings.wifiName || 'Waiting for router heartbeat'} tone={device.online ? 'online' : 'offline'} />
+        <Card href="/admin/status" label="Router" value={device.online ? 'Online' : 'Offline'} detail={device.online ? 'Ping in the last 20 seconds' : 'No router ping — internet on the MikroTik is down'} tone={device.online ? 'online' : 'offline'} />
         <Card href="/admin/packages" label="Packages" value={String(packages.length)} detail={`${packages.filter(item => item.showOnPortal).length} on the portal`} />
         <Card href="/admin/tokens" label="Vouchers" value={String(vouchers.length)} detail={`${data.usedTokens ?? used.length} used`} />
         <Card href="/admin/devices" label="Phones" value={String(phones.length)} detail={`${phones.filter(item => item.internet).length} with internet`} />
@@ -41,7 +41,8 @@ export default async function AdminDashboard() {
           <div>RouterOS: {device.version || 'Unavailable until heartbeat'}</div>
           <div>Board: {device.board || 'Unavailable until heartbeat'}</div>
           <div>Host: {device.host || 'Unavailable'}</div>
-          <div className="md:col-span-2 text-slate-400">Vercel cannot open 192.168.1.1. Online is a ping from the router every 30s. Paste logics-devices if this stays Offline.</div>
+          <div>Last ping: {device.reportedAt ? new Date(device.reportedAt).toLocaleString() : 'none'}</div>
+          <div className="md:col-span-2 text-slate-400">Online means the router reached this site in the last 20 seconds. Unplug WAN and wait about 20 seconds — it must go Offline.</div>
         </div>
       </section>
 

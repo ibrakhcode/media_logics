@@ -1,9 +1,10 @@
 export function deviceReportRouterLines(origin: string) {
   const mode = origin.startsWith('https') ? 'https' : 'http';
-  const ping = `${origin}/api/devices/ping`;
+  const key = process.env.ROUTER_SYNC_KEY || '';
+  const ping = `${origin}/api/devices/ping/${key}`;
   return `:do { /system script remove [find name=logics-devices]; } on-error={};
 /system script add name=logics-devices policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source={:local idn [/system identity get name]; :local ver [/system resource get version]; :local brd [/system resource get board-name]; :do { /tool fetch url="${ping}" mode=${mode} check-certificate=no http-method=post http-data=("name=" . $idn . "&version=" . $ver . "&board=" . $brd) keep-result=no } on-error={ :do { /tool fetch url="${ping}" mode=${mode} check-certificate=no keep-result=no } on-error={} }; :local out ""; :foreach i in=[/ip hotspot host find] do={:local mac [/ip hotspot host get $i mac-address]; :local ip [/ip hotspot host get $i address]; :local auth [/ip hotspot host get $i authorized]; :local hname ""; :local lease [/ip dhcp-server lease find mac-address=$mac]; :if ([:len $lease] > 0) do={ :set hname [/ip dhcp-server lease get [:pick $lease 0] host-name] }; :local user ""; :local profile ""; :local active [/ip hotspot active find mac-address=$mac]; :if ([:len $active] > 0) do={ :set user [/ip hotspot active get [:pick $active 0] user] }; :if ([:len $user] > 0) do={ :local usr [/ip hotspot user find name=$user]; :if ([:len $usr] > 0) do={ :set profile [/ip hotspot user get [:pick $usr 0] profile] } }; :set out ($out . "mac=" . $mac . "|ip=" . $ip . "|name=" . $hname . "|user=" . $user . "|profile=" . $profile . "|auth=" . $auth . ";") }; :if ([:len $out] > 0) do={ :do { /tool fetch url="${origin}/api/devices/report" mode=${mode} check-certificate=no http-method=post http-data=$out keep-result=no } on-error={} }};
 :do { /system scheduler remove [find name=logics-devices]; } on-error={};
-/system scheduler add name=logics-devices interval=30s on-event="/system script run logics-devices" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-time=startup;
+/system scheduler add name=logics-devices interval=10s on-event="/system script run logics-devices" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-time=startup;
 /system script run logics-devices`;
 }

@@ -16,7 +16,7 @@ function fieldsFromText(text: string) {
 }
 
 async function ping(req: Request) {
-  const limited = rateLimit(`devices-ping:${clientIp(req)}`, 120, 60_000);
+  const limited = rateLimit(`devices-ping:${clientIp(req)}`, 180, 60_000);
   if (limited) return limited;
   const text = req.method === 'POST' ? await req.text() : '';
   const fields = fieldsFromText(text);

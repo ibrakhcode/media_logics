@@ -1,5 +1,6 @@
 import { getActiveConfig, isPrivateLanHost, probeRouterReachable } from '@/lib/mikrotik/client';
 import { readDeviceSnapshot } from '@/lib/device-store';
+import { heartbeatFresh } from '@/lib/device-ping';
 import { readActiveSessions } from '@/lib/mikrotik/usage-hook';
 import { latestSavedRouter } from '@/lib/router-setup-store';
 import { markActiveVouchers, readVouchers } from '@/lib/voucher-store';
@@ -9,13 +10,13 @@ export async function loadDashboardData() {
   const cfg = getActiveConfig();
   const vouchers = await readVouchers();
   const snapshot = await readDeviceSnapshot();
-  const reported = Date.parse(snapshot.reportedAt);
-  const reporting = Number.isFinite(reported) && Date.now() - reported < 90_000;
+  const reporting = heartbeatFresh(snapshot.reportedAt);
   const device = {
     name: saved?.setup.report?.identity || '',
     version: saved?.setup.report?.version || '',
     board: saved?.setup.report?.board || '',
     host: cfg?.host ? `${cfg.host}:${cfg.port}` : '',
+    reportedAt: snapshot.reportedAt || '',
     linked: Boolean(saved?.setup.fetchedAt || saved?.setup.report || reporting),
     online: reporting,
   };

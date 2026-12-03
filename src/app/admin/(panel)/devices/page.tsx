@@ -35,6 +35,7 @@ export default function DevicesPage() {
   const [msg, setMsg] = useState('');
   const [allowFor, setAllowFor] = useState<any>(null);
   const [packageId, setPackageId] = useState('');
+  const [copied, setCopied] = useState(false);
 
   async function load(query = q) {
     const response = await fetch(`/api/devices?q=${encodeURIComponent(query)}`, { cache: 'no-store' });
@@ -52,7 +53,7 @@ export default function DevicesPage() {
     fetch('/api/packages', { cache: 'no-store' }).then(r => r.json()).then(body => {
       if (body.ok) setPackages(body.data || []);
     }).catch(() => {});
-    const timer = setInterval(() => load(q), 10000);
+    const timer = setInterval(() => load(q), 5000);
     return () => clearInterval(timer);
   }, []);
 
@@ -85,6 +86,20 @@ export default function DevicesPage() {
     setPackageId('');
   }
 
+  async function copyHostScript() {
+    const response = await fetch('/api/devices/script', { cache: 'no-store' });
+    const body = await response.json();
+    if (!body.ok || !body.script) { showErr('Could not load the host script'); return; }
+    try {
+      await navigator.clipboard.writeText(body.script);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      showOk('Paste this in New Terminal. Do not use Winbox ?.', 'Customers');
+    } catch {
+      showErr('Copy failed');
+    }
+  }
+
   return (
     <div className="space-y-4">
       <StatGrid items={[
@@ -93,6 +108,7 @@ export default function DevicesPage() {
         { label: 'No internet', value: String(counts.waiting) },
         { label: 'Tokens used', value: String(counts.used) },
       ]} />
+      <button type="button" onClick={copyHostScript} className="rounded-lg border border-slate-600 px-3 py-1.5 text-sm text-slate-100">{copied ? 'Copied' : 'Copy phone script'}</button>
       <ListPanel
         title="Customers"
         description={`Every phone on the hotspot, with or without internet. Last report: ${when(reportedAt)}. Disconnect and Allow wait for the router command pull.`}

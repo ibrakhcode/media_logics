@@ -23,7 +23,7 @@ export default function StatusPage() {
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 10000);
+    const timer = setInterval(load, 5000);
     return () => clearInterval(timer);
   }, []);
 
@@ -34,7 +34,7 @@ export default function StatusPage() {
     <div className="space-y-4 text-slate-100">
       <section>
         <h1 className="text-lg font-semibold">Router status</h1>
-        <p className="text-sm text-slate-400">Live update every 10 seconds from the router ping. Vercel cannot open 192.168.1.1.</p>
+        <p className="text-sm text-slate-400">Live update from the router ping. Identity lives here, not on Add MikroTik.</p>
       </section>
       {msg ? <p className="text-sm text-amber-200">{msg}</p> : null}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

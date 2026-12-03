@@ -26,7 +26,7 @@ export async function GET() {
       version: device.version || '',
       board: device.board || '',
       host: device.host || '',
-      reportedAt: snapshot.reportedAt || '',
+      reportedAt: device.reportedAt || snapshot.reportedAt || '',
       ageMs,
       phones: snapshot.devices,
       vouchers: vouchers.length,

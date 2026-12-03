@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Wifi } from 'lucide-react';
 import { ROUTER_MODELS } from '@/lib/mikrotik/models';
 
@@ -20,9 +21,11 @@ export default function RoutersPage() {
   const [copied, setCopied] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [genLoading, setGenLoading] = useState(false);
+  const [linked, setLinked] = useState(false);
   useEffect(() => {
     if (typeof window !== 'undefined') setPortalUrl(window.location.origin);
     fetchStatus();
+    fetchLink();
     fetch('/api/router/labels', { cache: 'no-store' }).then(r => r.json()).then(body => {
       if (body.ok) {
         setBusinessName(body.data?.businessName || 'LOGICS_MEDIA ENTERPRISES');
@@ -47,8 +50,19 @@ export default function RoutersPage() {
       const body = await response.json();
       const next = body.data || body;
       setStatus(next);
-      if (next?.status === 'connected') setStep(current => current === 1 ? 4 : current);
     } catch {}
+  }
+
+  async function fetchLink() {
+    try {
+      const response = await fetch('/api/status', { cache: 'no-store' });
+      const body = await response.json();
+      const on = body.data?.online === true;
+      setLinked(on);
+      return on;
+    } catch {
+      return false;
+    }
   }
 
   async function saveNames() {
@@ -82,22 +96,20 @@ export default function RoutersPage() {
     }
   }
 
-  async function connectFromEnv() {
+  async function verifyLink() {
     setConnecting(true); setError(''); setMsg('');
-    try {
-      const response = await fetch('/api/router/connect', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf() }, body: JSON.stringify({}) });
-      const body = await response.json();
-      if (!response.ok || !body.ok) throw new Error(body.error || 'Router did not accept the connection.');
-      setMsg(body.message || 'Router accepted the connection.');
-      await fetchStatus();
-      setStep(4);
-    } catch (err: any) {
-      setError(err.message || 'Connection failed');
-      await fetchStatus();
-      setStep(4);
-    } finally {
-      setConnecting(false);
+    for (let i = 0; i < 8; i++) {
+      if (await fetchLink()) {
+        setMsg('Router ping received.');
+        setStep(4);
+        setConnecting(false);
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 2000));
     }
+    setError('No ping yet. Paste the command in New Terminal, wait for LOGICS to finish, then verify again.');
+    setStep(4);
+    setConnecting(false);
   }
 
   async function copyScript() {
@@ -105,13 +117,11 @@ export default function RoutersPage() {
     try { await navigator.clipboard.writeText(script); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   }
 
-  const connected = status?.status === 'connected';
-  const online = status?.online === true;
   const steps = [
     { n: 1, title: 'Identity', sub: step === 1 ? 'Hatua ya sasa' : 'Saved' },
     { n: 2, title: 'Provision', sub: script ? 'Command ready' : 'Inafuata' },
     { n: 3, title: 'Services', sub: 'Voucher access' },
-    { n: 4, title: 'Done', sub: online ? 'Online' : connected ? 'Offline' : 'Imesajiliwa' },
+    { n: 4, title: 'Done', sub: linked ? 'Online' : 'Inafuata' },
   ];
 
   return (
@@ -126,6 +136,13 @@ export default function RoutersPage() {
         </div>
         <button type="button" onClick={() => { setStep(1); setScript(''); setMsg(''); setError(''); }} className="rounded-lg border border-slate-600 px-3 py-1.5 text-sm">Cancel</button>
       </div>
+
+      {linked ? (
+        <div className="mt-4 rounded-xl border border-emerald-800 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-200">
+          This router is already sending a ping.{' '}
+          <Link href="/admin/status" className="font-semibold underline">Open Router status</Link>
+        </div>
+      ) : null}
 
       <div className="mt-5 grid gap-3 md:grid-cols-4">
         {steps.map(item => (
@@ -201,30 +218,23 @@ export default function RoutersPage() {
           <p className="text-sm text-slate-400">After the terminal finishes the import, click verify. You do not type a router username or password. The downloaded script already created the API user.</p>
           <div className="flex justify-between">
             <button type="button" onClick={() => setStep(2)} className="rounded-lg border border-slate-600 px-4 py-2">Nyuma · Back</button>
-            <button type="button" onClick={connectFromEnv} disabled={connecting} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold disabled:opacity-50">{connecting ? 'Verifying...' : 'Verify link · Endelea'}</button>
+            <button type="button" onClick={verifyLink} disabled={connecting} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold disabled:opacity-50">{connecting ? 'Verifying...' : 'Verify link · Endelea'}</button>
           </div>
         </div>
       )}
 
       {step === 4 && (
         <div className="mt-6 text-center">
-          <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-2xl ${online ? 'bg-emerald-900 text-emerald-300' : 'bg-amber-950 text-amber-200'}`}>{online ? '✓' : '…'}</div>
-          <h2 className="mt-3 text-lg font-semibold">{businessName || status?.report?.identity || 'Router'} {online ? 'is online' : 'is offline'}</h2>
+          <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-2xl ${linked ? 'bg-emerald-900 text-emerald-300' : 'bg-amber-950 text-amber-200'}`}>{linked ? '✓' : '…'}</div>
+          <h2 className="mt-3 text-lg font-semibold">{linked ? 'Router is online' : 'Waiting for ping'}</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
-            {online
-              ? 'The router answers on the network. Customers can open the portal.'
-              : 'The router does not answer right now. The saved details stay on this page.'}
+            {linked
+              ? 'Setup is linked. Open Router status for identity, RouterOS, and phones.'
+              : 'Paste the command in New Terminal if you have not. Verify again after the router pings this site.'}
           </p>
-          <div className="mx-auto mt-4 grid max-w-lg gap-1 text-left text-sm">
-            <div>Status: <span className={online ? 'text-emerald-300' : 'text-amber-200'}>{online ? 'Online' : 'Offline'}</span></div>
-            <div>Identity: {status?.report?.identity || status?.identity?.name || businessName || 'Unavailable'}</div>
-            <div>RouterOS: {status?.report?.version || status?.resource?.version || 'Unavailable'}</div>
-            <div>Board: {status?.report?.board || 'Unavailable'}</div>
-            <div>Host: {status?.config?.host ? `${status.config.host}:${status.config.port}` : 'Unavailable'}</div>
-          </div>
           <div className="mt-4 flex justify-center gap-2">
-            <a href="/admin" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold">Nenda kwenye dashibodi</a>
-            <button type="button" onClick={connectFromEnv} disabled={connecting} className="rounded-lg border border-slate-600 px-4 py-2 text-sm">{connecting ? 'Verifying...' : 'Verify again'}</button>
+            <Link href="/admin/status" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold">Open Router status</Link>
+            <button type="button" onClick={verifyLink} disabled={connecting} className="rounded-lg border border-slate-600 px-4 py-2 text-sm">{connecting ? 'Verifying...' : 'Verify again'}</button>
           </div>
         </div>
       )}

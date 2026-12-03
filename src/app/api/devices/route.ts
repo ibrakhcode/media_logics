@@ -37,8 +37,8 @@ export async function GET(req: Request) {
   }
   const warning = !snapshot.reportedAt
     ? 'The router has not sent the device list yet. Paste the host report script.'
-    : age > 120_000
-      ? 'The last report is old. The router is not sending the device list.'
+    : age > 25_000
+      ? 'The last phone list is old. Paste the new host script if this stays.'
       : '';
   return NextResponse.json({
     ok: true,

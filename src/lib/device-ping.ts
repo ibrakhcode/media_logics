@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { saveDeviceSnapshot } from '@/lib/device-store';
 import { saveRouterHeartbeat } from '@/lib/router-setup-store';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
@@ -29,9 +28,6 @@ export async function devicePingResponse(req: Request, key: string) {
   }
   const text = req.method === 'POST' ? await req.text() : '';
   const fields = fieldsFromText(text);
-  await saveDeviceSnapshot([], true);
-  if (fields.name || fields.version || fields.board) {
-    try { await saveRouterHeartbeat({ identity: fields.name, version: fields.version, board: fields.board }); } catch {}
-  }
+  try { await saveRouterHeartbeat({ identity: fields.name, version: fields.version, board: fields.board }); } catch {}
   return new NextResponse('ok', { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

@@ -10,13 +10,14 @@ export async function loadDashboardData() {
   const cfg = getActiveConfig();
   const vouchers = await readVouchers();
   const snapshot = await readDeviceSnapshot();
-  const reporting = heartbeatFresh(snapshot.reportedAt);
+  const pingAt = saved?.setup.report?.reportedAt || saved?.setup.fetchedAt || '';
+  const reporting = heartbeatFresh(pingAt);
   const device = {
     name: saved?.setup.report?.identity || '',
     version: saved?.setup.report?.version || '',
     board: saved?.setup.report?.board || '',
     host: cfg?.host ? `${cfg.host}:${cfg.port}` : '',
-    reportedAt: snapshot.reportedAt || '',
+    reportedAt: pingAt || snapshot.reportedAt || '',
     linked: Boolean(saved?.setup.fetchedAt || saved?.setup.report || reporting),
     online: reporting,
   };

@@ -49,9 +49,14 @@ export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
     ]);
     if (deviceError || snapError) return memory || readDeviceJson();
     const reportedAt = snaps?.[0]?.reported_at || memory?.reportedAt || '';
+    const latest = reportedAt ? new Date(reportedAt).getTime() : 0;
     return {
       reportedAt,
-      devices: (devices || []).map(row => ({
+      devices: (devices || []).filter(row => {
+        if (!latest) return false;
+        const at = row.reported_at ? new Date(row.reported_at).getTime() : 0;
+        return Number.isFinite(at) && Math.abs(at - latest) < 30_000;
+      }).map(row => ({
         mac: row.mac,
         ip: row.ip || '',
         name: row.name || 'Unknown',
@@ -81,7 +86,7 @@ export async function saveDeviceSnapshot(devices: StoredDevice[], keepIfEmpty = 
       reported_at: snapshot.reportedAt,
       payload: devices,
     });
-    await sb.from('devices').delete().neq('mac', '');
+    await sb.from('devices').delete().not('mac', 'is', null);
     if (devices.length) {
       await sb.from('devices').insert(devices.map(item => ({
         mac: item.mac,

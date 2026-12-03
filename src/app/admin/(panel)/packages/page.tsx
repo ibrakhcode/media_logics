@@ -117,14 +117,14 @@ export default function PackagesPage() {
         <p className="text-sm text-slate-400">{counts.total} package · {counts.portal} on portal · {counts.private} private</p>
         {rows.length === 0 ? <p className="mt-4 text-sm text-slate-400">No packages yet.</p> : (
           <div className="mt-4 overflow-x-auto">
-            <div className="grid min-w-[720px] grid-cols-7 gap-2 px-2 text-xs text-slate-400"><span>Name</span><span>Price</span><span>Duration</span><span>Speed</span><span>Data cap</span><span>Portal</span><span>Actions</span></div>
+            <div className="grid min-w-[720px] grid-cols-7 gap-2 px-2 text-xs text-slate-400"><span>Name</span><span>Kiasi</span><span>Mda</span><span>Mbps</span><span>GB</span><span>Portal</span><span>Actions</span></div>
             {rows.map(item => (
               <div key={item.id} className="grid min-w-[720px] grid-cols-7 items-center gap-2 border-t border-slate-800 px-2 py-3 text-sm">
                 <span>{item.name}</span>
-                <span>TZS {item.price}</span>
-                <span>{item.duration} {item.durationUnit}</span>
-                <span>{item.speedMbps ? `${item.speedMbps} Mbps` : 'Unlimited'}</span>
-                <span>{item.dataGb ? `${item.dataGb} GB` : 'Unlimited'}</span>
+                <span>{item.price > 0 ? `TZS ${item.price}` : 'Bure'}</span>
+                <span>{item.duration} {item.durationUnit === 'minute' ? 'dakika' : item.durationUnit === 'hour' ? 'saa' : item.durationUnit === 'day' ? 'siku' : item.durationUnit === 'week' ? 'wiki' : item.durationUnit === 'month' ? 'mwezi' : item.durationUnit}</span>
+                <span>{item.speedMbps ? `${item.speedMbps} Mbps` : 'Bila kikomo'}</span>
+                <span>{item.dataGb ? `${item.dataGb} GB` : 'Bila kikomo'}</span>
                 <span>{item.showOnPortal ? <span className="rounded-full bg-emerald-900 px-2 py-1 text-xs text-emerald-200">On portal</span> : <span className="text-xs text-slate-400">Private</span>}</span>
                 <span className="flex gap-2 text-xs">
                   <button type="button" onClick={() => togglePortal(item)} className="text-blue-300">{item.showOnPortal ? 'Make private' : 'On portal'}</button>

@@ -211,7 +211,6 @@ export function deviceHasInternet(item: { internet?: boolean; user?: string; mac
   if (left !== null && Number.isFinite(left) && left <= 0) return false;
   if (item.internet) return true;
   if (item.user) return true;
-  if (voucher?.status === 'USED') return true;
   return false;
 }
 

@@ -33,7 +33,7 @@ export async function GET(req: Request) {
     model: 'Unavailable',
     user: row.token,
     packageName: row.profile || 'none',
-    internet: true,
+    internet: false,
   }));
   const rows = [...snapshot.devices, ...extra];
   let data = rows.map(item => {

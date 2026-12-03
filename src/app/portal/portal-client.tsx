@@ -12,6 +12,21 @@ function chapPassword(token: string, chapId: string, chapChallenge: string) {
   return hexMD5(`${chapId}${token}${chapChallenge}`);
 }
 
+function mdaLabel(item: any) {
+  const unit = String(item?.durationUnit || '');
+  const label = unit === 'minute' ? 'dakika' : unit === 'hour' ? 'saa' : unit === 'day' ? 'siku' : unit === 'week' ? 'wiki' : unit === 'month' ? 'mwezi' : unit;
+  return `${item?.duration || 0} ${label}`;
+}
+
+function packageLines(item: any) {
+  return {
+    mda: mdaLabel(item),
+    amount: item?.price > 0 ? `TZS ${item.price}` : 'Bure',
+    gb: item?.dataGb ? `${item.dataGb} GB` : 'Bila kikomo',
+    mbps: item?.speedMbps ? `${item.speedMbps} Mbps` : 'Bila kikomo',
+  };
+}
+
 export default function PortalClient({ params, branding, whatsapp, packages = [], preview = false, look }: any) {
   const theme = portalTheme(look);
   const [token, setToken] = useState(params.username || '');
@@ -25,9 +40,9 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
   const waNumber = String(whatsapp.requestNumber || HALO).replace(/[^0-9]/g, '');
 
   function waHref(item: any) {
-    const price = item ? (item.price > 0 ? `TZS ${item.price}` : 'Bure') : '';
+    const lines = item ? packageLines(item) : null;
     const text = item
-      ? `Hello, I need a Wi-Fi token.\nPackage: ${item.name}\nPrice: ${price}\nDuration: ${item.duration} ${item.durationUnit}`
+      ? `Hello, I need a Wi-Fi token.\nPackage: ${item.name}\nMda: ${lines.mda}\nKiasi: ${lines.amount}\nGB: ${lines.gb}\nMbps: ${lines.mbps}`
       : 'Hello, I need a Wi-Fi token.';
     return `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
   }
@@ -113,7 +128,7 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
         <div className={`${script.className} text-3xl leading-none`}>Karibu</div>
         <h1 className="mt-0.5 text-2xl font-semibold lowercase leading-tight tracking-tight" style={{ color: theme.name }}>{branding.businessName}</h1>
         <div className="mx-auto mt-1.5 h-0.5 w-24 bg-yellow-400" />
-        <p className="mt-1 text-[11px]" style={{ color: theme.ink, opacity: 0.9 }}>Tumia vocha au nunua kifurushi</p>
+        <p className="mt-1 text-[11px]" style={{ color: theme.ink, opacity: 0.9 }}>Tumia vocha baada ya kulipa kwa mkono</p>
       </div>
       <div className="px-3 pb-3 pt-2.5">
         <form onSubmit={submit} className="space-y-2">
@@ -130,7 +145,8 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
           </button>
         </form>
         <div className="my-2 text-center text-[10px] tracking-[0.35em] text-slate-400">AU</div>
-        <button type="button" onClick={() => { setPickOpen(true); setPayItem(null); setPayId(''); setPayStatus(''); }} className="w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white">Nunua kifurushi</button>
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-[11px] leading-snug text-amber-950">Kwa sasa hatuna integration ya kununua kifurushi moja kwa moja kwenye system. Lipia kwa mkono, kisha utapata access.</p>
+        <button type="button" onClick={() => { setPickOpen(true); setPayItem(null); setPayId(''); setPayStatus(''); }} className="mt-2 w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white">Tazama vifurushi</button>
         {msg && <div className="mt-2 text-center text-xs text-slate-700">{msg}</div>}
         <div className="mt-3 border-t-4 border-yellow-400 pt-2 text-center text-[10px] text-slate-500">LOGICS MEDIA</div>
         {branding.supportPhone ? <div className="mt-1 text-center text-[11px] text-slate-500">Simu ya msaada: {branding.supportPhone}</div> : null}
@@ -148,14 +164,22 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-4 text-slate-900 shadow-2xl">
             <h2 className="text-center text-base font-semibold">Chagua kifurushi</h2>
+            <p className="mt-2 text-center text-[11px] text-amber-900">Kwa sasa hatuna integration ya kununua kifurushi moja kwa moja kwenye system. Lipia kwa mkono, kisha utapata access.</p>
             <div className="mt-3 grid max-h-72 grid-cols-2 gap-2 overflow-y-auto">
-              {packages.length === 0 ? <p className="col-span-2 text-center text-xs text-slate-500">Hakuna kifurushi</p> : packages.map((item: any) => (
+              {packages.length === 0 ? <p className="col-span-2 text-center text-xs text-slate-500">Hakuna kifurushi</p> : packages.map((item: any) => {
+                const lines = packageLines(item);
+                return (
                 <button key={item.id} type="button" onClick={() => setPayItem(item)} className="rounded-xl px-2 py-3 text-left shadow-md" style={{ background: `linear-gradient(180deg, ${theme.tile} 0%, ${theme.tileDeep} 100%)`, color: portalIsLight(theme.tile) ? '#0f172a' : '#ffffff' }}>
                   <div className="truncate text-sm font-semibold">{item.name}</div>
-                  <div className="mt-1 text-[10px] opacity-90">{item.duration} {item.durationUnit}</div>
-                  <span className="mt-2 inline-block rounded-full bg-yellow-400 px-2 py-0.5 text-[10px] font-bold text-slate-900">{item.price > 0 ? `TZS ${item.price}` : 'FREE'}</span>
+                  <div className="mt-1 space-y-0.5 text-[10px] opacity-90">
+                    <div>Mda: {lines.mda}</div>
+                    <div>Kiasi: {lines.amount}</div>
+                    <div>GB: {lines.gb}</div>
+                    <div>Mbps: {lines.mbps}</div>
+                  </div>
                 </button>
-              ))}
+                );
+              })}
             </div>
             <button type="button" onClick={() => setPickOpen(false)} className="mt-3 w-full rounded-lg border border-slate-200 py-2 text-sm">Funga</button>
             <a className="mt-2 block text-center text-[11px] text-slate-500 underline" href={waHref(null)}>Request token</a>
@@ -166,19 +190,21 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
       {payItem ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-4 text-center text-slate-900 shadow-2xl">
-            <h2 className="text-base font-semibold">Lipa</h2>
+            <h2 className="text-base font-semibold">Kifurushi</h2>
             <p className="mt-2 text-sm font-medium">{payItem.name}</p>
-            <p className="mt-1 text-lg font-bold">{payItem.price > 0 ? `TZS ${payItem.price}` : 'Bure'}</p>
+            <div className="mt-2 space-y-1 text-left text-sm text-slate-700">
+              <div>Mda: {packageLines(payItem).mda}</div>
+              <div>Kiasi: {packageLines(payItem).amount}</div>
+              <div>GB: {packageLines(payItem).gb}</div>
+              <div>Mbps: {packageLines(payItem).mbps}</div>
+            </div>
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-left text-xs text-amber-950">Kwa sasa hatuna integration ya kununua kifurushi moja kwa moja kwenye system. Lipia kwa mkono (HaloPesa +{HALO}), kisha utapata access / vocha ya Unganisha.</p>
             <p className="mt-2 text-sm font-semibold">Ibrahim Msambwe</p>
-            <p className="mt-1 text-xs text-slate-600">Tuma HaloPesa kwa <strong>Ibrahim Msambwe</strong> namba <strong>+{HALO}</strong>. PIN ni kwenye simu yako, si hapa. Admin atathibitisha kwenye Revenue kisha Unganisha.</p>
-            <label className="mt-3 block text-left text-xs text-slate-600">Namba yako</label>
-            <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" value={phone} onChange={event => setPhone(event.target.value)} placeholder="0712 000 000" />
-            <p className="mt-2 text-left text-xs text-slate-500">Kiasi: TZS {payItem.price} (hakibadiliki)</p>
+            <p className="mt-1 text-xs text-slate-600">Tuma pesa kwa mkono kwa <strong>Ibrahim Msambwe</strong> namba <strong>+{HALO}</strong>. PIN ni kwenye simu yako, si hapa. Baada ya kulipa utapata vocha kisha Unganisha.</p>
             {payStatus === 'pending' ? <p className="mt-2 text-xs text-amber-700">Inasubiri admin ahakikishe malipo...</p> : null}
             {payStatus === 'confirmed' ? <p className="mt-2 text-xs text-emerald-700">Malipo yamepokelewa. Vocha imejaa. Unganisha.</p> : null}
-            <button type="button" disabled={!phone || payStatus === 'pending' || payStatus === 'confirmed'} onClick={paid} className="mt-3 w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-60">Lipa</button>
+            <a href={waHref(payItem)} className="mt-3 block w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white">WhatsApp · lipia kwa mkono</a>
             <button type="button" onClick={() => payStatus ? closePay() : setPayItem(null)} className="mt-2 w-full rounded-lg border border-slate-200 py-2 text-sm">Rudi</button>
-            <a className="mt-2 block text-center text-[11px] text-slate-500 underline" href={waHref(payItem)}>Request token</a>
           </div>
         </div>
       ) : null}

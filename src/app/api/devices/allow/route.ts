@@ -15,8 +15,10 @@ export async function POST(req: Request) {
   const csrf = await requireCsrf(req);
   if (csrf) return csrf;
   const body = await req.json().catch(() => ({}));
-  const mac = String(body.mac || '').trim();
+  const mac = String(body.mac || '').trim().replace(/-/g, ':').toUpperCase();
   if (!mac) return NextResponse.json({ ok: false, error: 'MAC is required.' }, { status: 400 });
+  const rawIp = String(body.ip || '').trim();
+  const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(rawIp) ? rawIp : '';
   let token = '';
   let warning = '';
   if (body.packageId) {
@@ -25,20 +27,20 @@ export async function POST(req: Request) {
       const voucher = issued.data[0];
       token = voucher?.token || '';
       warning = issued.warning || '';
-      if (token) await markVoucherUsed(token, { mac, ip: body.ip || '' });
+      if (token) await markVoucherUsed(token, { mac, ip });
     } catch (error: any) {
       return NextResponse.json({ ok: false, error: error?.message || 'Could not create a voucher for that package.' }, { status: 400 });
     }
   }
   await removeBlockedSession(mac);
   const user = token || String(body.user || '').trim();
-  try { await touchSeenDevice({ mac, ip: body.ip, user, internet: true }); } catch {}
-  await addRouterCommand({ kind: 'allow', mac, ip: body.ip, user });
+  try { await touchSeenDevice({ mac, ip, user, internet: false, keepInternet: false }); } catch {}
+  await addRouterCommand({ kind: 'allow', mac, ip, user });
   return NextResponse.json({
     ok: true,
     message: user
-      ? `Access queued for this device. Code ${user}. Internet is granted on the next 5s router pull.`
-      : 'Access queued. This device is on the list and will get internet on the next 5s router pull.',
+      ? `Allow sent to the router for ${user}. Internet shows Yes only after this device is actually online.`
+      : 'Allow sent to the router. Internet shows Yes only after this device is actually online.',
     warning,
     token: user,
   });

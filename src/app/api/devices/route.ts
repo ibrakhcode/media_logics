@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/session';
 import { deviceHasInternet, readDeviceSnapshot } from '@/lib/device-store';
 import { readVouchers } from '@/lib/voucher-store';
 import { remainingMs } from '@/lib/expire-vouchers';
+import { readPackages } from '@/lib/packages';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,7 @@ export async function GET(req: Request) {
   const query = new URL(req.url).searchParams.get('q')?.trim().toLowerCase() || '';
   const snapshot = await readDeviceSnapshot();
   const vouchers = await readVouchers();
+  const packages = await readPackages();
   const age = snapshot.reportedAt ? Date.now() - new Date(snapshot.reportedAt).getTime() : Number.POSITIVE_INFINITY;
   const voucherFor = (item: { user?: string; mac?: string }) => vouchers.find(row =>
     (item.user && row.token.toUpperCase() === item.user.toUpperCase())
@@ -19,7 +21,11 @@ export async function GET(req: Request) {
   );
   let data = snapshot.devices.map(item => {
     const voucher = voucherFor(item);
+    const pkgName = item.packageName && item.packageName !== 'none' ? item.packageName : (voucher?.profile || '');
+    const pkg = packages.find(row => (voucher?.packageId && row.id === voucher.packageId) || (pkgName && row.name === pkgName));
     const online = deviceHasInternet(item, voucher);
+    const liveMbps = Number(item.mbps || 0);
+    const capMbps = Number(pkg?.speedMbps || 0);
     return {
       id: item.mac,
       name: item.name || 'Unknown',
@@ -34,7 +40,9 @@ export async function GET(req: Request) {
       usedAt: voucher?.usedAt || '',
       expiresAt: voucher?.expiresAt || '',
       remainingMs: remainingMs(voucher?.expiresAt),
-      mbps: Number(item.mbps || 0),
+      mbps: liveMbps,
+      capMbps,
+      remainMbps: capMbps ? Math.max(0, Number((capMbps - liveMbps).toFixed(2))) : 0,
       usedMb: Math.round((Number(item.bytesIn || 0) + Number(item.bytesOut || 0)) / 1024 / 1024),
       status: online ? 'Internet' : 'No internet',
     };

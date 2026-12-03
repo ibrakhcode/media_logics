@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/session';
 import { requireCsrf } from '@/lib/security/csrf';
 import { addRouterCommand } from '@/lib/router-command-store';
+import { findStoredVoucher, updateStoredVoucher } from '@/lib/voucher-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,13 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const mac = String(body.mac || '').trim();
   if (!mac) return NextResponse.json({ ok: false, error: 'MAC is required.' }, { status: 400 });
-  await addRouterCommand({ kind: 'disconnect', mac, ip: body.ip, user: body.user });
-  return NextResponse.json({ ok: true, message: 'Disconnect queued. The router will kick this device on the next command pull.' });
+  const user = String(body.user || '').trim();
+  if (user) {
+    const voucher = await findStoredVoucher(user);
+    if (voucher && voucher.status !== 'DISABLED') {
+      await updateStoredVoucher(voucher.id, { status: 'DISABLED' });
+    }
+  }
+  await addRouterCommand({ kind: 'disconnect', mac, ip: body.ip, user });
+  return NextResponse.json({ ok: true, message: 'Device will be kicked and the token stays on the voucher list as Expired.' });
 }

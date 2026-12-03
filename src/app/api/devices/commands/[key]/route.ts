@@ -40,6 +40,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
       const addr = ip ? ` address="${ip}"` : '';
       lines.push(`:do { /ip hotspot ip-binding add mac-address="${mac}"${addr} type=bypassed comment="LOGICS allow" } on-error={ :do { /ip hotspot ip-binding set [find mac-address="${mac}"] type=bypassed } on-error={} }`);
     }
+    if (item.kind === 'speed') {
+      const raw = String(item.ip || '');
+      const ip = esc(raw.split('|')[0] || '');
+      const mbps = esc(raw.split('|')[1] || '5');
+      const qname = `logics-${mac.replace(/:/g, '')}`;
+      lines.push(`:do { /queue simple remove [find comment="LOGICS speed ${mac}"] } on-error={}`);
+      if (ip) lines.push(`:do { /queue simple add name="${qname}" target=${ip} max-limit=${mbps}M/${mbps}M comment="LOGICS speed ${mac}" } on-error={ /queue simple set [find comment="LOGICS speed ${mac}"] max-limit=${mbps}M/${mbps}M };`);
+    }
   }
   if (!pending.length && !expired.length) lines.push(':put "logics-cmd-empty";');
   await markCommandsDone(pending.map(item => item.id));

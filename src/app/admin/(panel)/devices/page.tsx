@@ -34,6 +34,8 @@ export default function DevicesPage() {
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState('');
   const [allowFor, setAllowFor] = useState<any>(null);
+  const [manageFor, setManageFor] = useState<any>(null);
+  const [expandMbps, setExpandMbps] = useState('');
   const [packageId, setPackageId] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -57,8 +59,20 @@ export default function DevicesPage() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!manageFor) return;
+    const next = rows.find(item => item.mac === manageFor.mac);
+    if (next) setManageFor(next);
+  }, [rows]);
+
+  function timeLeft(ms: number | null | undefined) {
+    if (ms == null) return '-';
+    if (ms <= 0) return 'Ended';
+    return `${Math.max(0, Math.floor(ms / 60000))} min`;
+  }
+
   async function disconnect(row: any) {
-    const ok = await showConfirm(`Disconnect ${row.mac}? Internet will stop until they Unganisha or you Allow access.`, 'Disconnect', 'Disconnect', 'Cancel');
+    const ok = await showConfirm(`Kick ${row.mac} off this Wi-Fi and expire token ${row.token || ''}? The code stays on the voucher list as Expired.`, 'Force disconnect', 'Disconnect', 'Cancel');
     if (!ok) return;
     const response = await fetch('/api/devices/disconnect', {
       method: 'POST',
@@ -67,7 +81,23 @@ export default function DevicesPage() {
     });
     const body = await response.json();
     if (!response.ok || body.ok === false) { showErr(body.error || 'Disconnect failed'); return; }
-    showOk(body.message || 'Disconnect queued.', 'Devices');
+    showOk(body.message || 'Disconnect queued.', 'Customers');
+    setManageFor(null);
+  }
+
+  async function expandSpeed() {
+    if (!manageFor) return;
+    const mbps = Number(expandMbps);
+    const ok = await showConfirm(`Set this device to ${mbps} Mbps?`, 'Expand Mbps', 'Apply', 'Cancel');
+    if (!ok) return;
+    const response = await fetch('/api/devices/speed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf() },
+      body: JSON.stringify({ mac: manageFor.mac, ip: manageFor.ip, user: manageFor.token, mbps }),
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok === false) { showErr(body.error || 'Speed change failed'); return; }
+    showOk(body.message || 'Speed queued.', 'Customers');
   }
 
   async function allow() {
@@ -148,22 +178,44 @@ export default function DevicesPage() {
                 <td>{row.package || '-'}</td>
                 <td>{priceLabel(Number(row.price) || 0)}</td>
                 <td><span className={`rounded-full px-2 py-1 text-xs ${row.internet === 'Yes' ? 'bg-emerald-900 text-emerald-200' : 'bg-amber-900 text-amber-100'}`}>{row.internet}</span></td>
-                <td>{row.mbps ? `${row.mbps}` : '-'}</td>
+                <td>{Number(row.mbps || 0).toFixed(2)}</td>
                 <td>{row.usedMb || 0}</td>
-                <td>{row.remainingMs == null ? '-' : row.remainingMs <= 0 ? 'Ended' : `${Math.max(0, Math.floor(row.remainingMs / 60000))} min`}</td>
+                <td>{timeLeft(row.remainingMs)}</td>
                 <td>{voucherLabel(row.voucherStatus)}</td>
                 <td>{when(row.usedAt)}</td>
                 <td className="space-x-2 whitespace-nowrap">
                   {row.internet !== 'Yes' ? (
                     <button type="button" onClick={() => { setAllowFor(row); setPackageId(''); }} className="rounded bg-emerald-700 px-2 py-1 text-xs">Allow</button>
                   ) : null}
-                  <button type="button" onClick={() => disconnect(row)} className="rounded bg-slate-700 px-2 py-1 text-xs">Disconnect</button>
+                  <button type="button" onClick={() => { setManageFor(row); setExpandMbps(String(row.capMbps || 5)); }} className="rounded bg-slate-700 px-2 py-1 text-xs">Manage device</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </ListPanel>
+
+      {manageFor ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-[#0f1c33] p-4 text-slate-100 shadow-2xl">
+            <h2 className="text-base font-semibold">Manage device</h2>
+            <p className="mt-2 text-xs text-slate-400">{manageFor.mac} · {manageFor.ip} · {manageFor.token || 'no token'}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              <div className="rounded-lg border border-slate-700 p-2">Mbps used<br /><span className="text-lg font-semibold">{Number(manageFor.mbps || 0).toFixed(2)}</span></div>
+              <div className="rounded-lg border border-slate-700 p-2">Mbps remain<br /><span className="text-lg font-semibold">{Number(manageFor.remainMbps || 0).toFixed(2)}</span></div>
+              <div className="rounded-lg border border-slate-700 p-2">Package Mbps<br /><span className="text-lg font-semibold">{manageFor.capMbps || '-'}</span></div>
+              <div className="rounded-lg border border-slate-700 p-2">Used MB<br /><span className="text-lg font-semibold">{manageFor.usedMb || 0}</span></div>
+            </div>
+            <p className="mt-2 text-xs text-slate-400">Time left: {timeLeft(manageFor.remainingMs)}</p>
+            <label className="mt-3 block text-sm">Expand Mbps
+              <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={expandMbps} onChange={event => setExpandMbps(event.target.value)} />
+            </label>
+            <button type="button" onClick={expandSpeed} className="mt-3 w-full rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold">Expand Mbps</button>
+            <button type="button" onClick={() => disconnect(manageFor)} className="mt-2 w-full rounded-lg bg-rose-700 px-3 py-2 text-sm font-semibold">Force disconnect</button>
+            <button type="button" onClick={() => setManageFor(null)} className="mt-2 w-full rounded-lg border border-slate-600 px-3 py-2 text-sm">Close</button>
+          </div>
+        </div>
+      ) : null}
 
       {allowFor ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">

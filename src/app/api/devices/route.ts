@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/session';
 import { deviceHasInternet, readDeviceSnapshot } from '@/lib/device-store';
 import { readVouchers } from '@/lib/voucher-store';
+import { remainingMs } from '@/lib/expire-vouchers';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,10 @@ export async function GET(req: Request) {
       voucherStatus: voucher?.status || (online ? 'USED' : 'NO_TOKEN'),
       internet: online ? 'Yes' : 'No',
       usedAt: voucher?.usedAt || '',
+      expiresAt: voucher?.expiresAt || '',
+      remainingMs: remainingMs(voucher?.expiresAt),
+      mbps: Number(item.mbps || 0),
+      usedMb: Math.round((Number(item.bytesIn || 0) + Number(item.bytesOut || 0)) / 1024 / 1024),
       status: online ? 'Internet' : 'No internet',
     };
   });

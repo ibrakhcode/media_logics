@@ -101,12 +101,16 @@ export async function markVoucherUsed(token: string, used: { mac?: string; ip?: 
   if (!current) return null;
   if (current.status === 'DISABLED') return current;
   if (current.status === 'USED' && current.usedAt) return current;
+  const usedAt = current.usedAt || new Date().toISOString();
+  const { sessionExpiresAt } = await import('@/lib/expire-vouchers');
+  const expiresAt = await sessionExpiresAt(current, usedAt);
   const next: StoredVoucher = {
     ...current,
     status: 'USED',
     usedMac: current.usedMac || used.mac || '',
     usedIp: current.usedIp || used.ip || '',
-    usedAt: current.usedAt || new Date().toISOString(),
+    usedAt,
+    expiresAt: expiresAt || current.expiresAt,
   };
   const sb = supabaseAdmin();
   if (sb) {
@@ -115,6 +119,7 @@ export async function markVoucherUsed(token: string, used: { mac?: string; ip?: 
       used_mac: next.usedMac,
       used_ip: next.usedIp,
       used_at: next.usedAt,
+      expires_at: next.expiresAt || null,
     }).eq('id', current.id);
     if (error) throw new Error(error.message);
   }

@@ -98,6 +98,7 @@ export async function POST(req: Request) {
   const gardenHost = (() => { try { return new URL(origin).hostname; } catch { return host.split(':')[0]; } })();
   const token = crypto.randomBytes(16).toString('hex');
   const loginUrl = `${origin}/api/router/setup/${token}/login`;
+  const statusUrl = `${origin}/api/router/setup/${token}/status`;
   const fetchMode = loginUrl.startsWith('https') ? 'https' : 'http';
   const loginHook = `on-login={:do { /tool fetch url="${origin}/api/portal/used" mode=${fetchMode} check-certificate=no http-method=post http-data=("user=" . $user . "&mac=" . $"mac-address" . "&ip=" . $address) keep-result=no } on-error={}}`;
   const captiveDns = ['connectivitycheck.gstatic.com', 'connectivitycheck.android.com', 'clients3.google.com', 'captive.apple.com', 'www.msftconnecttest.com', 'detectportal.firefox.com', 'neverssl.com', 'logics.wifi']
@@ -137,6 +138,7 @@ ${portalForward}
 /ip hotspot profile set [find name=logics-hs] html-directory=hotspot
 /ip hotspot profile set [find name=logics-hs] login-by=http-pap
 :do { /tool fetch url="${origin}/hotspot-login.html" mode=${fetchMode} check-certificate=no dst-path=hotspot/login.html; } on-error={ :do { /tool fetch url="${loginUrl}" mode=${fetchMode} check-certificate=no dst-path=hotspot/login.html; } on-error={ :log warning "LOGICS_MEDIA: could not download the login page"; }; };
+:do { /tool fetch url="${statusUrl}" mode=${fetchMode} check-certificate=no dst-path=hotspot/status.html; } on-error={};
 :do { /ip hotspot remove [find name=logics]; } on-error={};
 :do { /ip hotspot add name=logics interface=logics-hs-br address-pool=logics-pool profile=logics-hs idle-timeout=1m keepalive-timeout=30s disabled=no; } on-error={ /ip hotspot set [find name=logics] interface=logics-hs-br address-pool=logics-pool profile=logics-hs idle-timeout=1m keepalive-timeout=30s disabled=no; };
 ${deviceReportRouterLines(origin)}

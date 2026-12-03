@@ -1,9 +1,18 @@
 import { NextResponse } from 'next/server';
 import { readVouchers, updateStoredVoucher } from '@/lib/voucher-store';
+import { findPackage, readPackages, sessionTimeoutFor } from '@/lib/packages';
+import { expireUsedVouchers, kickExpiredLines } from '@/lib/expire-vouchers';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
 function esc(value: string) {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function profileLines(name: string, speedMbps: number | null | undefined, timeout: string, devices: number) {
+  const rate = speedMbps ? ` rate-limit="${speedMbps}M/${speedMbps}M"` : '';
+  const shared = devices > 0 ? ` shared-users=${devices}` : ' shared-users=1';
+  const label = esc(name);
+  return `:do { /ip hotspot user profile add name="${label}"${shared} session-timeout=${timeout}${rate}; } on-error={ /ip hotspot user profile set [find name="${label}"]${shared} session-timeout=${timeout}${rate}; };`;
 }
 
 export async function voucherPullResponse(req: Request, key: string) {
@@ -14,28 +23,38 @@ export async function voucherPullResponse(req: Request, key: string) {
     return new NextResponse('forbidden', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
 
-  const now = Date.now();
-  const vouchers = (await readVouchers()).filter(item => {
-    if (item.status === 'DISABLED' || item.status === 'USED') return false;
-    const expires = item.expiresAt ? Date.parse(item.expiresAt) : NaN;
-    if (!Number.isNaN(expires) && now > expires) return false;
-    return Boolean(item.token);
-  });
+  const all = await readVouchers();
+  const expired = await expireUsedVouchers(all);
+  const packages = await readPackages();
+  const unused = all.filter(item => item.status === 'NOT_ON_ROUTER' || item.status === 'UNUSED');
+  const lines = [':log info "LOGICS_MEDIA voucher pull";'];
 
-  const profiles = Array.from(new Set(vouchers.map(item => item.profile || 'LOGICS_DEFAULT')));
-  const lines = [
-    ':log info "LOGICS_MEDIA voucher pull";',
-    ...profiles.map(name => `:do { /ip hotspot user profile add name="${esc(name)}" shared-users=1; } on-error={};`),
-    ...vouchers.map(item => {
-      const name = esc(item.token);
-      const profile = esc(item.profile || 'LOGICS_DEFAULT');
-      return `:do { /ip hotspot user add name="${name}" password="${name}" profile="${profile}" disabled=no; } on-error={ /ip hotspot user set [find name="${name}"] password="${name}" profile="${profile}" disabled=no; };`;
-    }),
-  ];
-  if (!vouchers.length) lines.push(':put "logics-vouchers-empty";');
+  for (const item of expired) {
+    lines.push(...kickExpiredLines(item.token, item.usedMac || ''));
+  }
+
+  const profileNames = Array.from(new Set(unused.map(item => item.profile || 'LOGICS_DEFAULT')));
+  for (const name of profileNames) {
+    const pkg = packages.find(item => item.name === name) || (unused.find(item => item.profile === name)?.packageId ? await findPackage(unused.find(item => item.profile === name)!.packageId) : null);
+    const timeout = pkg ? sessionTimeoutFor(pkg) : '1d';
+    lines.push(profileLines(name, pkg?.speedMbps, timeout, pkg?.devices || 1));
+  }
+
+  for (const item of unused) {
+    if (!item.token) continue;
+    const pkg = item.packageId ? await findPackage(item.packageId) : packages.find(row => row.name === item.profile);
+    const name = esc(item.token);
+    const profile = esc(item.profile || 'LOGICS_DEFAULT');
+    const uptime = pkg ? sessionTimeoutFor(pkg) : '';
+    const bytes = pkg?.dataGb ? ` limit-bytes-total=${Math.round(pkg.dataGb * 1024 * 1024 * 1024)}` : '';
+    const limit = uptime ? ` limit-uptime=${uptime}` : '';
+    lines.push(`:do { /ip hotspot user add name="${name}" password="${name}" profile="${profile}" disabled=no${limit}${bytes}; } on-error={ /ip hotspot user set [find name="${name}"] password="${name}" profile="${profile}" disabled=no${limit}${bytes}; };`);
+  }
+
+  if (!unused.length && !expired.length) lines.push(':put "logics-vouchers-empty";');
 
   try {
-    for (const item of vouchers) {
+    for (const item of unused) {
       if (item.status === 'NOT_ON_ROUTER') await updateStoredVoucher(item.id, { status: 'UNUSED' });
     }
   } catch {

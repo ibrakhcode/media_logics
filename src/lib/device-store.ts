@@ -10,6 +10,10 @@ export type StoredDevice = {
   user: string;
   packageName: string;
   internet: boolean;
+  bytesIn?: number;
+  bytesOut?: number;
+  uptime?: string;
+  mbps?: number;
 };
 
 export type DeviceSnapshot = {
@@ -46,10 +50,18 @@ export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
   try {
     const [{ data: devices, error: deviceError }, { data: snaps, error: snapError }] = await Promise.all([
       sb.from('devices').select('*').order('reported_at', { ascending: false }),
-      sb.from('device_snapshots').select('reported_at').order('reported_at', { ascending: false }).limit(1),
+      sb.from('device_snapshots').select('reported_at, payload').order('reported_at', { ascending: false }).limit(1),
     ]);
     if (deviceError || snapError) return memory || readDeviceJson();
     const now = Date.now();
+    const payload = Array.isArray(snaps?.[0]?.payload) ? snaps[0].payload as StoredDevice[] : [];
+    if (payload.length) {
+      const reportedAt = snaps?.[0]?.reported_at || '';
+      const at = reportedAt ? new Date(reportedAt).getTime() : 0;
+      if (Number.isFinite(at) && now - at < DEVICE_FRESH_MS) {
+        return { reportedAt, devices: payload };
+      }
+    }
     const live = (devices || []).filter(row => {
       const at = row.reported_at ? new Date(row.reported_at).getTime() : 0;
       return Number.isFinite(at) && now - at < DEVICE_FRESH_MS;
@@ -65,6 +77,10 @@ export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
         user: row.hotspot_user || '',
         packageName: row.package_name || 'none',
         internet: Boolean(row.internet),
+        bytesIn: Number(row.bytes_in || 0),
+        bytesOut: Number(row.bytes_out || 0),
+        uptime: row.uptime || '',
+        mbps: Number(row.mbps || 0),
       })),
     };
   } catch {
@@ -90,8 +106,18 @@ export async function upsertDevices(devices: StoredDevice[]) {
   if (!incoming.length) return readDeviceSnapshot();
   const reportedAt = new Date().toISOString();
   const prev = memory || readDeviceJson();
+  const prevAt = prev.reportedAt ? Date.parse(prev.reportedAt) : NaN;
+  const dt = Number.isFinite(prevAt) ? Math.max(1, (Date.parse(reportedAt) - prevAt) / 1000) : 0;
   const map = new Map(prev.devices.map(item => [item.mac, item]));
-  for (const item of incoming) map.set(item.mac, { ...map.get(item.mac), ...item, mac: item.mac });
+  for (const item of incoming) {
+    const old = map.get(item.mac);
+    const bytesIn = Number(item.bytesIn || 0);
+    const bytesOut = Number(item.bytesOut || 0);
+    const prevBytes = Number(old?.bytesIn || 0) + Number(old?.bytesOut || 0);
+    const nowBytes = bytesIn + bytesOut;
+    const mbps = dt && nowBytes >= prevBytes ? Number((((nowBytes - prevBytes) * 8) / dt / 1_000_000).toFixed(2)) : (old?.mbps || 0);
+    map.set(item.mac, { ...old, ...item, mac: item.mac, bytesIn, bytesOut, mbps });
+  }
   const snapshot: DeviceSnapshot = { reportedAt, devices: Array.from(map.values()) };
   memory = snapshot;
   writeDeviceJson(snapshot);
@@ -150,13 +176,19 @@ export function parseDeviceReport(text: string): StoredDevice[] | null {
       user,
       packageName: clean(fieldValue(row, 'profile')) || 'none',
       internet: online,
+      bytesIn: Number(fieldValue(row, 'bin') || 0),
+      bytesOut: Number(fieldValue(row, 'bout') || 0),
+      uptime: clean(fieldValue(row, 'up'), 32),
     });
     if (devices.length >= 500) break;
   }
   return devices;
 }
 
-export function deviceHasInternet(item: { internet?: boolean; user?: string }, voucher?: { status?: string } | null) {
+export function deviceHasInternet(item: { internet?: boolean; user?: string }, voucher?: { status?: string; expiresAt?: string } | null) {
+  if (voucher?.status === 'DISABLED') return false;
+  const left = voucher?.expiresAt ? Date.parse(voucher.expiresAt) - Date.now() : null;
+  if (left !== null && Number.isFinite(left) && left <= 0) return false;
   if (item.internet) return true;
   if (item.user) return true;
   if (voucher?.status === 'USED') return true;

@@ -22,7 +22,7 @@ function voucherLabel(status: string) {
   if (status === 'NOT_ON_ROUTER') return 'Not on router';
   if (status === 'UNUSED') return 'Unused';
   if (status === 'USED') return 'Used';
-  if (status === 'DISABLED') return 'Cleared';
+  if (status === 'DISABLED') return 'Expired';
   return status;
 }
 
@@ -130,6 +130,9 @@ export default function DevicesPage() {
               <th>Package</th>
               <th>Price</th>
               <th>Internet</th>
+              <th>Mbps</th>
+              <th>Used MB</th>
+              <th>Time left</th>
               <th>Voucher</th>
               <th>Used at</th>
               <th></th>
@@ -145,6 +148,9 @@ export default function DevicesPage() {
                 <td>{row.package || '-'}</td>
                 <td>{priceLabel(Number(row.price) || 0)}</td>
                 <td><span className={`rounded-full px-2 py-1 text-xs ${row.internet === 'Yes' ? 'bg-emerald-900 text-emerald-200' : 'bg-amber-900 text-amber-100'}`}>{row.internet}</span></td>
+                <td>{row.mbps ? `${row.mbps}` : '-'}</td>
+                <td>{row.usedMb || 0}</td>
+                <td>{row.remainingMs == null ? '-' : row.remainingMs <= 0 ? 'Ended' : `${Math.max(0, Math.floor(row.remainingMs / 60000))} min`}</td>
                 <td>{voucherLabel(row.voucherStatus)}</td>
                 <td>{when(row.usedAt)}</td>
                 <td className="space-x-2 whitespace-nowrap">

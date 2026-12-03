@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Router, Settings, Ticket, Activity, Palette, Wrench, Package, Smartphone, Banknote } from 'lucide-react';
+import { LayoutDashboard, Router, Settings, Ticket, Activity, Palette, Wrench, Package, Smartphone, Banknote, FileBarChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
@@ -18,6 +18,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     { href: '/admin/packages', label: 'Packages', icon: Package },
     { href: '/admin/tokens', label: 'Vouchers', icon: Ticket },
     { href: '/admin/revenue', label: 'Revenue', icon: Banknote },
+    { href: '/admin/reports', label: 'Reports', icon: FileBarChart },
     { href: '/admin/branding', label: 'Portal Branding', icon: Palette },
   ]},
   { title: 'SYSTEM', items: [{ href: '/admin/settings', label: 'Settings', icon: Settings }] },

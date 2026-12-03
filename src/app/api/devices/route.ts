@@ -4,6 +4,7 @@ import { deviceHasInternet, readDeviceSnapshot } from '@/lib/device-store';
 import { readVouchers } from '@/lib/voucher-store';
 import { remainingMs } from '@/lib/expire-vouchers';
 import { readPackages } from '@/lib/packages';
+import { blockedMacSet, listBlockedSessions } from '@/lib/blocked-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,7 @@ export async function GET(req: Request) {
   const snapshot = await readDeviceSnapshot();
   const vouchers = await readVouchers();
   const packages = await readPackages();
+  const blockedMacs = blockedMacSet(await listBlockedSessions());
   const age = snapshot.reportedAt ? Date.now() - new Date(snapshot.reportedAt).getTime() : Number.POSITIVE_INFINITY;
   const voucherFor = (item: { user?: string; mac?: string }) => vouchers.find(row =>
     (item.user && row.token.toUpperCase() === item.user.toUpperCase())
@@ -22,6 +24,7 @@ export async function GET(req: Request) {
   const listed = new Set(snapshot.devices.map(item => String(item.mac || '').toUpperCase()));
   const extra = vouchers.filter(row => {
     if (row.status !== 'USED' || !row.usedMac) return false;
+    if (blockedMacs.has(row.usedMac.toUpperCase())) return false;
     return !listed.has(row.usedMac.toUpperCase());
   }).map(row => ({
     mac: row.usedMac!.toUpperCase(),
@@ -37,7 +40,7 @@ export async function GET(req: Request) {
     const voucher = voucherFor(item);
     const pkgName = item.packageName && item.packageName !== 'none' ? item.packageName : (voucher?.profile || '');
     const pkg = packages.find(row => (voucher?.packageId && row.id === voucher.packageId) || (pkgName && row.name === pkgName));
-    const online = deviceHasInternet(item, voucher);
+    const online = deviceHasInternet(item, voucher, blockedMacs);
     const liveMbps = Number(item.mbps || 0);
     const capMbps = Number(pkg?.speedMbps || 0);
     return {
@@ -78,8 +81,8 @@ export async function GET(req: Request) {
     warning,
     counts: {
       devices: rows.length,
-      internet: rows.filter(item => deviceHasInternet(item, voucherFor(item))).length,
-      waiting: rows.filter(item => !deviceHasInternet(item, voucherFor(item))).length,
+      internet: rows.filter(item => deviceHasInternet(item, voucherFor(item), blockedMacs)).length,
+      waiting: rows.filter(item => !deviceHasInternet(item, voucherFor(item), blockedMacs)).length,
       used: vouchers.filter(item => item.status === 'USED').length,
     },
   });

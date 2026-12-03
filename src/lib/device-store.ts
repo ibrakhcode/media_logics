@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { blockedMacSet, listBlockedSessions } from '@/lib/blocked-store';
 
 export type StoredDevice = {
   mac: string;
@@ -115,6 +116,7 @@ export async function upsertDevices(devices: StoredDevice[]) {
   const prevAt = prev.reportedAt ? Date.parse(prev.reportedAt) : NaN;
   const dt = Number.isFinite(prevAt) ? Math.max(1, (Date.parse(reportedAt) - prevAt) / 1000) : 0;
   const map = new Map(prev.devices.map(item => [item.mac, item]));
+  const blockedMacs = blockedMacSet(await listBlockedSessions());
   for (const item of incoming) {
     const old = map.get(item.mac);
     const bytesIn = Number(item.bytesIn || 0);
@@ -122,7 +124,17 @@ export async function upsertDevices(devices: StoredDevice[]) {
     const prevBytes = Number(old?.bytesIn || 0) + Number(old?.bytesOut || 0);
     const nowBytes = bytesIn + bytesOut;
     const mbps = dt && nowBytes >= prevBytes ? Number((((nowBytes - prevBytes) * 8) / dt / 1_000_000).toFixed(2)) : (old?.mbps || 0);
-    map.set(item.mac, { ...old, ...item, mac: item.mac, bytesIn, bytesOut, mbps });
+    const kicked = blockedMacs.has(item.mac.toUpperCase());
+    map.set(item.mac, {
+      ...old,
+      ...item,
+      mac: item.mac,
+      bytesIn,
+      bytesOut,
+      mbps,
+      user: kicked ? '' : item.user,
+      internet: kicked ? false : item.internet,
+    });
   }
   const snapshot: DeviceSnapshot = { reportedAt, devices: Array.from(map.values()) };
   memory = snapshot;
@@ -191,7 +203,9 @@ export function parseDeviceReport(text: string): StoredDevice[] | null {
   return devices;
 }
 
-export function deviceHasInternet(item: { internet?: boolean; user?: string }, voucher?: { status?: string; expiresAt?: string } | null) {
+export function deviceHasInternet(item: { internet?: boolean; user?: string; mac?: string }, voucher?: { status?: string; expiresAt?: string } | null, blockedMacs?: Set<string>) {
+  const mac = String(item.mac || '').toUpperCase();
+  if (mac && blockedMacs?.has(mac)) return false;
   if (voucher?.status === 'DISABLED') return false;
   const left = voucher?.expiresAt ? Date.parse(voucher.expiresAt) - Date.now() : null;
   if (left !== null && Number.isFinite(left) && left <= 0) return false;
@@ -199,6 +213,23 @@ export function deviceHasInternet(item: { internet?: boolean; user?: string }, v
   if (item.user) return true;
   if (voucher?.status === 'USED') return true;
   return false;
+}
+
+export async function removeSeenDevice(mac: string) {
+  const target = clean(String(mac || '').replace(/-/g, ':').toUpperCase(), 32);
+  if (!target) return readDeviceSnapshot();
+  const prev = memory || readDeviceJson();
+  const snapshot: DeviceSnapshot = {
+    reportedAt: new Date().toISOString(),
+    devices: prev.devices.filter(item => item.mac !== target),
+  };
+  memory = snapshot;
+  writeDeviceJson(snapshot);
+  const sb = supabaseAdmin();
+  if (sb) {
+    try { await sb.from('devices').delete().eq('mac', target); } catch {}
+  }
+  return snapshot;
 }
 
 export async function touchSeenDevice(input: { mac?: string; ip?: string; user?: string; name?: string; internet?: boolean; packageName?: string; keepInternet?: boolean; clearSession?: boolean }) {

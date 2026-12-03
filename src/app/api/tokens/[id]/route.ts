@@ -6,7 +6,7 @@ import { listActiveSessions } from '@/lib/mikrotik/sessions';
 import { parseTokenMeta, tokenStatus } from '@/lib/mikrotik/tokens';
 import { deleteStoredVoucher, findStoredVoucher } from '@/lib/voucher-store';
 import { addRouterCommand } from '@/lib/router-command-store';
-import { touchSeenDevice } from '@/lib/device-store';
+import { removeSeenDevice } from '@/lib/device-store';
 import { addBlockedSession } from '@/lib/blocked-store';
 
 export const dynamic = 'force-dynamic';
@@ -50,7 +50,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     await addBlockedSession(local.usedMac || '', local.token);
     await addRouterCommand({ kind: 'disconnect', mac: local.usedMac || '', ip: local.usedIp || '', user: local.token });
     if (local.usedMac) {
-      try { await touchSeenDevice({ mac: local.usedMac, ip: local.usedIp, clearSession: true, keepInternet: false }); } catch {}
+      try { await removeSeenDevice(local.usedMac); } catch {}
     }
     await deleteStoredVoucher(local.id);
     return NextResponse.json({ ok: true, message: 'Token removed from the list. Kick is queued so that phone loses internet.' });

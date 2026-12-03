@@ -58,6 +58,10 @@ export async function removeBlockedSession(mac: string) {
   }
 }
 
+export function blockedMacSet(rows: BlockedSession[]) {
+  return new Set(rows.map(item => item.mac).filter(mac => mac && mac !== '-'));
+}
+
 export async function listBlockedSessions(): Promise<BlockedSession[]> {
   const sb = supabaseAdmin();
   if (sb) {

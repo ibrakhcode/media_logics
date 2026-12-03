@@ -4,6 +4,7 @@ import { deviceHasInternet, readDeviceSnapshot } from '@/lib/device-store';
 import { readPackages } from '@/lib/packages';
 import { readLocalSettings } from '@/lib/local-settings';
 import { readVouchers } from '@/lib/voucher-store';
+import { blockedMacSet, listBlockedSessions } from '@/lib/blocked-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,12 +16,13 @@ export default async function AdminDashboard() {
   const settings = await readLocalSettings();
   const vouchers = await readVouchers();
   const phones = (await readDeviceSnapshot()).devices;
+  const blockedMacs = blockedMacSet(await listBlockedSessions());
   const used = vouchers.filter(item => item.status === 'USED');
   const salesTotal = used.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
   const onlinePhones = phones.filter(item => deviceHasInternet(item, used.find(row =>
     (row.usedMac && row.usedMac.toUpperCase() === item.mac.toUpperCase())
     || (item.user && row.token.toUpperCase() === item.user.toUpperCase())
-  ))).length;
+  ), blockedMacs)).length;
 
   return (
     <div className="space-y-4 text-slate-100">

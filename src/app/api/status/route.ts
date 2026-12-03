@@ -4,6 +4,7 @@ import { loadDashboardData } from '@/lib/dashboard';
 import { deviceHasInternet, readDeviceSnapshot } from '@/lib/device-store';
 import { readLocalSettings } from '@/lib/local-settings';
 import { readVouchers } from '@/lib/voucher-store';
+import { blockedMacSet, listBlockedSessions } from '@/lib/blocked-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,7 @@ export async function GET() {
   const snapshot = await readDeviceSnapshot();
   const settings = await readLocalSettings();
   const vouchers = await readVouchers();
+  const blockedMacs = blockedMacSet(await listBlockedSessions());
   const device = loaded.data?.device || {};
   const reported = snapshot.reportedAt ? Date.parse(snapshot.reportedAt) : NaN;
   const ageMs = Number.isFinite(reported) ? Date.now() - reported : null;
@@ -22,7 +24,7 @@ export async function GET() {
       (item.user && row.token.toUpperCase() === item.user.toUpperCase())
       || (item.mac && row.usedMac && row.usedMac.toUpperCase() === item.mac.toUpperCase())
     );
-    return { ...item, internet: deviceHasInternet(item, voucher) };
+    return { ...item, internet: deviceHasInternet(item, voucher, blockedMacs) };
   });
   return NextResponse.json({
     ok: true,

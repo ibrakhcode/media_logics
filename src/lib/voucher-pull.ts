@@ -65,7 +65,7 @@ export async function voucherPullResponse(req: Request, key: string) {
   const allowMacs = allowedMacSet(allowed);
   const lines = [
     ':log info "LOGICS_MEDIA voucher pull";',
-    ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-pap idle-timeout=30s keepalive-timeout=30s } on-error={}',
+    ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-chap,http-pap } on-error={}',
   ];
 
   for (const item of expired) {

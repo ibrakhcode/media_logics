@@ -3,9 +3,14 @@ import { useEffect, useState } from 'react';
 import { Wifi } from 'lucide-react';
 import { Great_Vibes } from 'next/font/google';
 import { portalIsLight, portalTheme } from '@/lib/portal-looks';
+import { hexMD5 } from '@/lib/md5';
 
 const script = Great_Vibes({ subsets: ['latin'], weight: '400' });
 const HALO = '255614818024';
+
+function chapPassword(token: string, chapId: string, chapChallenge: string) {
+  return hexMD5(`${chapId}${token}${chapChallenge}`);
+}
 
 function mdaLabel(item: any) {
   const unit = String(item?.durationUnit || '');
@@ -77,18 +82,14 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
       const loginUrl = params.linkLoginOnly || params.linkLogin;
       if (!loginUrl) { setMsg('Open this page from the Wi-Fi login screen so the router can connect this phone.'); return; }
 
-      if (vd.onRouter === false) {
-        setMsg('Vocha is on the list. Wait 10 seconds for the router, then tap Unganisha again.');
-        return;
-      }
-
       const code = String(vd.token || token).trim();
       const form = document.createElement('form');
       form.method = 'post'; form.action = loginUrl; form.style.display='none';
       const add = (name:string, value:string) => { const i=document.createElement('input'); i.name=name; i.value=value; form.appendChild(i); };
 
       add('username', code);
-      add('password', code);
+      if (params.chapId && params.chapChallenge && !String(params.chapId).includes('$(')) add('password', chapPassword(code, params.chapId, params.chapChallenge));
+      else add('password', code);
       add('dst', params.linkOrig || '');
       add('popup', 'true');
       document.body.appendChild(form);

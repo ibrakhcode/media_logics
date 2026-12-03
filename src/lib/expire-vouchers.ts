@@ -25,10 +25,7 @@ export function allowInternetLines(mac: string, ip = '', user = '') {
     lines.push(`:do { /ip hotspot user set [find name="${name}"] disabled=no } on-error={}`);
     lines.push(`:do { /ip hotspot active login user="${name}" password="${name}" mac-address="${macEsc}" } on-error={}`);
   }
-  lines.push(`:do { /ip hotspot cookie remove [find mac-address="${macEsc}"] } on-error={}`);
-  lines.push(`:do { /ip hotspot ip-binding remove [find mac-address="${macEsc}"] } on-error={}`);
-  lines.push(`:do { /ip hotspot ip-binding add mac-address="${macEsc}"${addr} type=bypassed disabled=no comment="LOGICS allow" } on-error={}`);
-  lines.push(`:do { /ip hotspot host remove [find mac-address="${macEsc}"] } on-error={}`);
+  lines.push(`:do { /ip hotspot ip-binding add mac-address="${macEsc}"${addr} type=bypassed disabled=no comment="LOGICS allow" } on-error={ :do { /ip hotspot ip-binding set [find mac-address="${macEsc}"] type=bypassed disabled=no } on-error={} }`);
   return lines;
 }
 
@@ -40,7 +37,6 @@ export function kickExpiredLines(token: string, mac = '') {
     lines.push(`:do { /ip hotspot active remove [find user="${name}"] } on-error={}`);
     lines.push(`:do { /ip hotspot cookie remove [find user="${name}"] } on-error={}`);
     lines.push(`:do { /ip hotspot user disable [find name="${name}"] } on-error={}`);
-    lines.push(`:do { /ip hotspot user remove [find name="${name}"] } on-error={}`);
   }
   if (macEsc) {
     lines.push(`:do { /ip hotspot active remove [find mac-address="${macEsc}"] } on-error={}`);

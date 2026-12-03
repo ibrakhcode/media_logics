@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     message: token
-      ? `Access queued. Voucher ${token}. Run logics-vouchers if it is not on the router yet.`
+      ? `Access queued. Voucher ${token}. The router will pick it up automatically in a few seconds.`
       : 'Access queued. The router will bypass this MAC on the next command pull.',
     warning,
     token,

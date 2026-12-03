@@ -4,6 +4,7 @@ import { markCommandsDone, pendingRouterCommands } from '@/lib/router-command-st
 import { expireUsedVouchers, kickExpiredLines } from '@/lib/expire-vouchers';
 import { readVouchers } from '@/lib/voucher-store';
 import { listBlockedSessions } from '@/lib/blocked-store';
+import { markVouchersOnRouter, unusedVoucherInstallLines } from '@/lib/voucher-pull';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,8 +21,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
     return new NextResponse('forbidden', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   const pending = await pendingRouterCommands();
-  const expired = await expireUsedVouchers(await readVouchers());
+  const all = await readVouchers();
+  const expired = await expireUsedVouchers(all);
   const blocked = await listBlockedSessions();
+  const fresh = all.filter(item => item.status === 'NOT_ON_ROUTER');
   const lines = [
     ':log info "LOGICS_MEDIA device commands";',
     ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-pap idle-timeout=30s keepalive-timeout=30s } on-error={}',
@@ -51,7 +54,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
       if (ip) lines.push(`:do { /queue simple add name="${qname}" target=${ip} max-limit=${mbps}M/${mbps}M comment="LOGICS speed ${mac}" } on-error={ /queue simple set [find comment="LOGICS speed ${mac}"] max-limit=${mbps}M/${mbps}M };`);
     }
   }
-  if (!pending.length && !expired.length && !blocked.length) lines.push(':put "logics-cmd-empty";');
+  lines.push(...await unusedVoucherInstallLines(fresh));
+  if (!pending.length && !expired.length && !blocked.length && !fresh.length) lines.push(':put "logics-cmd-empty";');
+  await markVouchersOnRouter(fresh);
   await markCommandsDone(pending.map(item => item.id));
   return new NextResponse(lines.join('\n') + '\n', {
     status: 200,

@@ -56,11 +56,10 @@ export async function issueVouchers(packageId: string, quantity: number, format:
     }
     try { await applyUsageHook(); } catch {}
     return { data: savedBatch, warning: '', pkg };
-  } catch (error: any) {
-    const message = error?.message || 'Router connection error';
+  } catch {
     return {
       data: savedBatch,
-      warning: `${message}. The codes are in Vouchers and are not on the router yet. Run logics-vouchers.`,
+      warning: 'The codes are saved in Vouchers. The router will pick them up automatically in a few seconds. Do not open Winbox.',
       pkg,
     };
   }

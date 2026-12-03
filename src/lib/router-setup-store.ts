@@ -23,8 +23,12 @@ function readAllJson(): Record<string, StoredSetup> {
 }
 
 function writeAllJson(all: Record<string, StoredSetup>) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(all, null, 2));
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(all, null, 2));
+  } catch {
+    return;
+  }
 }
 
 function mapSetup(row: any): StoredSetup {

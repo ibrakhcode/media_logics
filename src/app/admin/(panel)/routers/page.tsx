@@ -85,9 +85,11 @@ export default function RoutersPage() {
         headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf() },
         body: JSON.stringify({ businessName, wifiName, routerIp: status?.config?.host || '', portalUrl, apiPort: Number(status?.config?.port) || 8728, wanPort, model }),
       });
-      const body = await response.json();
+      const text = await response.text();
+      let body: any = { ok: false, error: 'Empty response from generate' };
+      try { if (text) body = JSON.parse(text); } catch { body = { ok: false, error: text.slice(0, 180) || 'Generate returned no JSON' }; }
       if (!response.ok || !body.ok) throw new Error(body.error || 'Failed to generate command');
-      setScript(body.data.command || body.data.script);
+      setScript(body.data.command || '');
       setMsg('Command generated. Paste this one line in Winbox, New Terminal. The router downloads the full setup from this app.');
     } catch (err: any) {
       setError(err.message);

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth/session';
 import { requireCsrf } from '@/lib/security/csrf';
 import { modelWifiInterface } from '@/lib/mikrotik/models';
-import { deviceReportRouterLines } from '@/lib/device-report-script';
+import { deviceReportRouterLines, voucherPullRouterLines } from '@/lib/device-report-script';
 import { saveRouterSetup } from '@/lib/router-setup-store';
 
 const schema = z.object({
@@ -70,6 +70,7 @@ function bootstrapCommand(wanPort: number, fetchUrl: string) {
 }
 
 export async function POST(req: Request) {
+  try {
   const auth = await requireAdmin(); if (auth) return auth;
   const csrf = await requireCsrf(req); if (csrf) return csrf;
   const body = await req.json().catch(() => ({}));
@@ -137,8 +138,9 @@ ${portalForward}
 /ip hotspot profile set [find name=logics-hs] login-by=http-pap
 :do { /tool fetch url="${origin}/hotspot-login.html" mode=${fetchMode} check-certificate=no dst-path=hotspot/login.html; } on-error={ :do { /tool fetch url="${loginUrl}" mode=${fetchMode} check-certificate=no dst-path=hotspot/login.html; } on-error={ :log warning "LOGICS_MEDIA: could not download the login page"; }; };
 :do { /ip hotspot remove [find name=logics]; } on-error={};
-:do { /ip hotspot add name=logics interface=logics-hs-br address-pool=logics-pool profile=logics-hs disabled=no; } on-error={ /ip hotspot set [find name=logics] interface=logics-hs-br address-pool=logics-pool profile=logics-hs disabled=no; };
-${deviceReportRouterLines(origin)}`
+:do { /ip hotspot add name=logics interface=logics-hs-br address-pool=logics-pool profile=logics-hs idle-timeout=1m keepalive-timeout=30s disabled=no; } on-error={ /ip hotspot set [find name=logics] interface=logics-hs-br address-pool=logics-pool profile=logics-hs idle-timeout=1m keepalive-timeout=30s disabled=no; };
+${deviceReportRouterLines(origin)}
+${voucherPullRouterLines(origin)}`
     : `:log warning "LOGICS_MEDIA: this model has no wireless card, so the customer hotspot was not created";`;
   const script = `# LOGICS_MEDIA Hotspot Setup Command (review before running on MikroTik terminal)
 # Router: ${routerIp || 'any MikroTik router'} | Business: ${businessName} | WiFi SSID: ${wifiName}
@@ -187,5 +189,8 @@ ${hotspot}
   await saveRouterSetup(script, `${origin}/portal`, token);
   const fetchUrl = `${origin}/api/router/setup/${token}/full`;
   const command = bootstrapCommand(wanPort, fetchUrl);
-  return NextResponse.json({ ok: true, data: { script, command, fetchUrl, portal, host, note: 'Paste the one-line command in the MikroTik terminal. The router downloads the full setup from this app and imports it.' } });
+  return NextResponse.json({ ok: true, data: { command, fetchUrl, portal, host, note: 'Paste the one-line command in New Terminal. The router downloads ping, phones, used tokens, voucher pull, and disconnect/allow.' } });
+  } catch (error: any) {
+    return NextResponse.json({ ok: false, error: error?.message || 'Could not generate the command.' }, { status: 500 });
+  }
 }

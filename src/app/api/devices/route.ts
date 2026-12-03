@@ -35,11 +35,13 @@ export async function GET(req: Request) {
   if (query) {
     data = data.filter(item => [item.name, item.model, item.mac, item.ip, item.token, item.package, item.status, item.internet].join(' ').toLowerCase().includes(query));
   }
-  const warning = !snapshot.reportedAt
-    ? 'The router has not sent the device list yet. Paste the host report script.'
-    : age > 25_000
-      ? 'The last phone list is old. Paste the new host script if this stays.'
-      : '';
+  const warning = snapshot.devices.length
+    ? ''
+    : !snapshot.reportedAt
+      ? 'No phone has opened the portal yet. Connect a phone to the Wi-Fi.'
+      : age > 60_000
+        ? 'No live phones in the last minute.'
+        : '';
   return NextResponse.json({
     ok: true,
     data,

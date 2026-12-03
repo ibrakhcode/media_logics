@@ -23,7 +23,7 @@ export default function StatusPage() {
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 5000);
+    const timer = setInterval(load, 2000);
     return () => clearInterval(timer);
   }, []);
 

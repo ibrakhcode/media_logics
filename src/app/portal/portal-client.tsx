@@ -33,6 +33,15 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
   }
 
   useEffect(() => {
+    if (!params.mac) return;
+    fetch('/api/portal/presence', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mac: params.mac, ip: params.ip || '', name: params.host || '' }),
+    }).catch(() => {});
+  }, [params.mac, params.ip, params.host]);
+
+  useEffect(() => {
     if (!payId || !phone || payStatus === 'confirmed' || payStatus === 'rejected') return;
     const timer = setInterval(async () => {
       const response = await fetch(`/api/payments?id=${encodeURIComponent(payId)}&phone=${encodeURIComponent(phone)}`, { cache: 'no-store' });
@@ -51,7 +60,7 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg('Validating token...'); setLoading(true);
     try {
-      const vr = await fetch('/api/tokens/validate-public', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ token }) });
+      const vr = await fetch('/api/tokens/validate-public', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ token, mac: params.mac || '', ip: params.ip || '' }) });
       const vd = await vr.json().catch(()=>({ ok: false, error: 'Could not check the code' }));
       if (vd.ok === false) { setMsg(vd.error || 'Invalid token'); return; }
 

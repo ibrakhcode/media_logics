@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { markVoucherUsed } from '@/lib/voucher-store';
+import { touchSeenDevice } from '@/lib/device-store';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,10 @@ async function record(req: Request, text: string) {
   url.searchParams.forEach((item, key) => { fields[key] = item; });
   const token = fields.user || fields.username || fields.token || '';
   if (!token) return new NextResponse('user required', { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-  await markVoucherUsed(token, { mac: fields.mac || '', ip: fields.ip || fields.address || '' });
+  const mac = fields.mac || '';
+  const ip = fields.ip || fields.address || '';
+  await markVoucherUsed(token, { mac, ip });
+  try { await touchSeenDevice({ mac, ip, user: token, internet: true }); } catch {}
   return new NextResponse('ok', { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 

@@ -53,7 +53,7 @@ export default function DevicesPage() {
     fetch('/api/packages', { cache: 'no-store' }).then(r => r.json()).then(body => {
       if (body.ok) setPackages(body.data || []);
     }).catch(() => {});
-    const timer = setInterval(() => load(q), 5000);
+    const timer = setInterval(() => load(q), 2000);
     return () => clearInterval(timer);
   }, []);
 

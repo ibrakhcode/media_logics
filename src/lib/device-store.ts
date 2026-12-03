@@ -19,6 +19,7 @@ export type DeviceSnapshot = {
 
 const filePath = path.join(process.cwd(), 'data', 'devices.json');
 let memory: DeviceSnapshot | null = null;
+export const DEVICE_FRESH_MS = 60_000;
 
 function readDeviceJson(): DeviceSnapshot {
   try {
@@ -48,15 +49,15 @@ export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
       sb.from('device_snapshots').select('reported_at').order('reported_at', { ascending: false }).limit(1),
     ]);
     if (deviceError || snapError) return memory || readDeviceJson();
-    const reportedAt = snaps?.[0]?.reported_at || memory?.reportedAt || '';
-    const latest = reportedAt ? new Date(reportedAt).getTime() : 0;
+    const now = Date.now();
+    const live = (devices || []).filter(row => {
+      const at = row.reported_at ? new Date(row.reported_at).getTime() : 0;
+      return Number.isFinite(at) && now - at < DEVICE_FRESH_MS;
+    });
+    const reportedAt = live[0]?.reported_at || snaps?.[0]?.reported_at || memory?.reportedAt || '';
     return {
       reportedAt,
-      devices: (devices || []).filter(row => {
-        if (!latest) return false;
-        const at = row.reported_at ? new Date(row.reported_at).getTime() : 0;
-        return Number.isFinite(at) && Math.abs(at - latest) < 30_000;
-      }).map(row => ({
+      devices: live.map(row => ({
         mac: row.mac,
         ip: row.ip || '',
         name: row.name || 'Unknown',
@@ -71,38 +72,51 @@ export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
   }
 }
 
-export async function saveDeviceSnapshot(devices: StoredDevice[], keepIfEmpty = false) {
-  if (keepIfEmpty && devices.length === 0) {
-    const prev = await readDeviceSnapshot();
-    devices = prev.devices;
-  }
-  const snapshot: DeviceSnapshot = { reportedAt: new Date().toISOString(), devices };
+function rowFromDevice(item: StoredDevice, reportedAt: string) {
+  return {
+    mac: item.mac,
+    ip: item.ip,
+    name: item.name,
+    model: item.model,
+    hotspot_user: item.user,
+    package_name: item.packageName,
+    internet: item.internet,
+    reported_at: reportedAt,
+  };
+}
+
+export async function upsertDevices(devices: StoredDevice[]) {
+  const incoming = devices.filter(item => item.mac);
+  if (!incoming.length) return readDeviceSnapshot();
+  const reportedAt = new Date().toISOString();
+  const prev = memory || readDeviceJson();
+  const map = new Map(prev.devices.map(item => [item.mac, item]));
+  for (const item of incoming) map.set(item.mac, { ...map.get(item.mac), ...item, mac: item.mac });
+  const snapshot: DeviceSnapshot = { reportedAt, devices: Array.from(map.values()) };
   memory = snapshot;
   writeDeviceJson(snapshot);
   const sb = supabaseAdmin();
   if (!sb) return snapshot;
   try {
-    await sb.from('device_snapshots').insert({
-      reported_at: snapshot.reportedAt,
-      payload: devices,
-    });
-    await sb.from('devices').delete().not('mac', 'is', null);
-    if (devices.length) {
-      await sb.from('devices').insert(devices.map(item => ({
-        mac: item.mac,
-        ip: item.ip,
-        name: item.name,
-        model: item.model,
-        hotspot_user: item.user,
-        package_name: item.packageName,
-        internet: item.internet,
-        reported_at: snapshot.reportedAt,
-      })));
-    }
+    await sb.from('device_snapshots').insert({ reported_at: reportedAt, payload: incoming });
+    await sb.from('devices').upsert(incoming.map(item => rowFromDevice(item, reportedAt)), { onConflict: 'mac' });
+    const stale = new Date(Date.now() - 5 * 60_000).toISOString();
+    await sb.from('devices').delete().lt('reported_at', stale);
   } catch {
     return snapshot;
   }
-  return snapshot;
+  return readDeviceSnapshot();
+}
+
+export async function saveDeviceSnapshot(devices: StoredDevice[], keepIfEmpty = false) {
+  if (keepIfEmpty && devices.length === 0) return readDeviceSnapshot();
+  if (!devices.length) {
+    const snapshot: DeviceSnapshot = { reportedAt: new Date().toISOString(), devices: memory?.devices || readDeviceJson().devices };
+    memory = { ...snapshot };
+    writeDeviceJson(snapshot);
+    return snapshot;
+  }
+  return upsertDevices(devices);
 }
 
 function fieldValue(chunk: string, key: string) {
@@ -138,4 +152,18 @@ export function parseDeviceReport(text: string): StoredDevice[] | null {
     if (devices.length >= 500) break;
   }
   return devices;
+}
+
+export async function touchSeenDevice(input: { mac?: string; ip?: string; user?: string; name?: string; internet?: boolean; packageName?: string }) {
+  const mac = clean(String(input.mac || '').replace(/-/g, ':').toUpperCase(), 32);
+  if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) return null;
+  return upsertDevices([{
+    mac,
+    ip: clean(String(input.ip || '').split('/')[0], 45),
+    name: clean(String(input.name || '')) || 'Unknown',
+    model: 'Phone',
+    user: clean(String(input.user || ''), 64),
+    packageName: input.packageName || 'none',
+    internet: Boolean(input.internet),
+  }]);
 }

@@ -11,14 +11,12 @@ export default async function AdminDashboard() {
   const loaded = await loadDashboardData();
   const data = loaded.data || {};
   const device = data.device || {};
-  const sessionsKnown = data.connectedCustomers !== null && data.connectedCustomers !== undefined;
   const packages = await readPackages();
   const settings = await readLocalSettings();
   const vouchers = await readVouchers();
   const phones = (await readDeviceSnapshot()).devices;
   const used = vouchers.filter(item => item.status === 'USED');
   const salesTotal = used.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
-  const active = Array.isArray(data.active) ? data.active : [];
 
   return (
     <div className="space-y-4 text-slate-100">
@@ -44,25 +42,6 @@ export default async function AdminDashboard() {
           <div>Last ping: {device.reportedAt ? new Date(device.reportedAt).toLocaleString() : 'none'}</div>
           <div className="md:col-span-2 text-slate-400">Online means the router reached this site in the last 20 seconds. Unplug WAN and wait about 20 seconds — it must go Offline.</div>
         </div>
-      </section>
-
-      <section className="rounded-2xl border border-slate-700 bg-[#0f1c33] p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Active sessions</h2>
-          <Link href="/admin/sessions" className="text-sm text-blue-300">Open sessions</Link>
-        </div>
-        {!sessionsKnown ? <p className="mt-3 text-sm text-slate-400">Live sessions appear when the router accepts the API user.</p> : active.length === 0 ? <p className="px-2 py-8 text-center text-sm text-slate-400">No active sessions.</p> : (
-          <div className="mt-3 divide-y divide-slate-800 text-sm">
-            {active.slice(0, 8).map((item: any) => (
-              <div key={item['.id']} className="grid grid-cols-4 py-2">
-                <span>{item.user}</span>
-                <span>{item.address}</span>
-                <span>{item.uptime}</span>
-                <span>{item['user-profile'] || '-'}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </section>
     </div>
   );

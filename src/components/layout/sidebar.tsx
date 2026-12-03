@@ -18,7 +18,6 @@ const groups: { title: string; items: NavItem[] }[] = [
     { href: '/admin/packages', label: 'Packages', icon: Package },
     { href: '/admin/tokens', label: 'Vouchers', icon: Ticket },
     { href: '/admin/revenue', label: 'Revenue', icon: Banknote },
-    { href: '/admin/sessions', label: 'Active Sessions', icon: Activity },
     { href: '/admin/branding', label: 'Portal Branding', icon: Palette },
   ]},
   { title: 'SYSTEM', items: [{ href: '/admin/settings', label: 'Settings', icon: Settings }] },

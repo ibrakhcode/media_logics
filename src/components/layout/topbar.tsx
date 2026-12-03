@@ -9,7 +9,6 @@ const titles: Record<string, string> = {
   '/admin/routers': 'Add MikroTik',
   '/admin/routers/configuration': 'Router Configuration',
   '/admin/devices': 'Customers',
-  '/admin/sessions': 'Active sessions',
   '/admin/packages': 'Packages',
   '/admin/tokens': 'Vouchers',
   '/admin/revenue': 'Revenue',

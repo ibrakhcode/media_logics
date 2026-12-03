@@ -31,7 +31,7 @@ export default async function AdminDashboard() {
         <Card href="/admin/packages" label="Packages" value={String(packages.length)} detail={`${packages.filter(item => item.showOnPortal).length} on the portal`} />
         <Card href="/admin/tokens" label="Vouchers" value={String(vouchers.length)} detail={`${data.usedTokens ?? used.length} used`} />
         <Card href="/admin/devices" label="Phones" value={String(phones.length)} detail={`${phones.filter(item => item.internet).length} with internet`} />
-        <Card href="/admin/sales" label="Sales" value={salesTotal ? `TZS ${salesTotal}` : 'TZS 0'} detail={`${used.length} used vouchers`} />
+        <Card href="/admin/devices" label="Sales" value={salesTotal ? `TZS ${salesTotal}` : 'TZS 0'} detail={`${used.length} used vouchers`} />
       </section>
 
       <section className="rounded-2xl border border-slate-700 bg-[#0f1c33] p-5">

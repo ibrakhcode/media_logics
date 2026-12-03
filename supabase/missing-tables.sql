@@ -120,3 +120,18 @@ alter table public.payments enable row level security;
 
 grant all on public.payments to service_role;
 grant select, insert, update on public.payments to authenticated;
+
+create table if not exists public.router_commands (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,
+  mac text not null,
+  ip text,
+  hotspot_user text,
+  done boolean not null default false,
+  created_at timestamptz default now()
+);
+
+create index if not exists router_commands_pending_idx on public.router_commands (done, created_at);
+
+alter table public.router_commands enable row level security;
+grant all on public.router_commands to service_role;

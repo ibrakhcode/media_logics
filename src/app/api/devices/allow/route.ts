@@ -5,6 +5,7 @@ import { addRouterCommand } from '@/lib/router-command-store';
 import { removeBlockedSession } from '@/lib/blocked-store';
 import { issueVouchers } from '@/lib/issue-voucher';
 import { markVoucherUsed } from '@/lib/voucher-store';
+import { touchSeenDevice } from '@/lib/device-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,13 +31,15 @@ export async function POST(req: Request) {
     }
   }
   await removeBlockedSession(mac);
-  await addRouterCommand({ kind: 'allow', mac, ip: body.ip, user: token || body.user });
+  const user = token || String(body.user || '').trim();
+  try { await touchSeenDevice({ mac, ip: body.ip, user, internet: true }); } catch {}
+  await addRouterCommand({ kind: 'allow', mac, ip: body.ip, user });
   return NextResponse.json({
     ok: true,
-    message: token
-      ? `Access queued. Voucher ${token}. The router will pick it up automatically in a few seconds.`
-      : 'Access queued. The router will bypass this MAC on the next command pull.',
+    message: user
+      ? `Access queued for this device. Code ${user}. Internet is granted on the next 5s router pull.`
+      : 'Access queued. This device is on the list and will get internet on the next 5s router pull.',
     warning,
-    token,
+    token: user,
   });
 }

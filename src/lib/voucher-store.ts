@@ -100,7 +100,24 @@ export async function markVoucherUsed(token: string, used: { mac?: string; ip?: 
   const current = vouchers.find(item => item.token.toUpperCase() === name.toUpperCase());
   if (!current) return null;
   if (current.status === 'DISABLED') return current;
-  if (current.status === 'USED' && current.usedAt) return current;
+  if (current.status === 'USED' && current.usedAt) {
+    const mac = used.mac || '';
+    const ip = used.ip || '';
+    if ((!current.usedMac && mac) || (!current.usedIp && ip)) {
+      const next = { ...current, usedMac: current.usedMac || mac, usedIp: current.usedIp || ip };
+      const sbUsed = supabaseAdmin();
+      if (sbUsed) {
+        const { error } = await sbUsed.from('vouchers').update({
+          used_mac: next.usedMac || null,
+          used_ip: next.usedIp || null,
+        }).eq('id', current.id);
+        if (error) throw new Error(error.message);
+      }
+      writeVouchersJson(readVouchersJson().map(item => item.id === current.id || item.token.toUpperCase() === name.toUpperCase() ? next : item));
+      return next;
+    }
+    return current;
+  }
   const usedAt = current.usedAt || new Date().toISOString();
   const { sessionExpiresAt } = await import('@/lib/expire-vouchers');
   const expiresAt = await sessionExpiresAt(current, usedAt);

@@ -19,7 +19,21 @@ export async function GET(req: Request) {
     (item.user && row.token.toUpperCase() === item.user.toUpperCase())
     || (item.mac && row.usedMac && row.usedMac.toUpperCase() === item.mac.toUpperCase())
   );
-  let data = snapshot.devices.map(item => {
+  const listed = new Set(snapshot.devices.map(item => String(item.mac || '').toUpperCase()));
+  const extra = vouchers.filter(row => {
+    if (row.status !== 'USED' || !row.usedMac) return false;
+    return !listed.has(row.usedMac.toUpperCase());
+  }).map(row => ({
+    mac: row.usedMac!.toUpperCase(),
+    ip: row.usedIp || '',
+    name: 'Used token',
+    model: 'Unavailable',
+    user: row.token,
+    packageName: row.profile || 'none',
+    internet: true,
+  }));
+  const rows = [...snapshot.devices, ...extra];
+  let data = rows.map(item => {
     const voucher = voucherFor(item);
     const pkgName = item.packageName && item.packageName !== 'none' ? item.packageName : (voucher?.profile || '');
     const pkg = packages.find(row => (voucher?.packageId && row.id === voucher.packageId) || (pkgName && row.name === pkgName));
@@ -50,12 +64,12 @@ export async function GET(req: Request) {
   if (query) {
     data = data.filter(item => [item.name, item.model, item.mac, item.ip, item.token, item.package, item.status, item.internet].join(' ').toLowerCase().includes(query));
   }
-  const warning = snapshot.devices.length
+  const warning = rows.length
     ? ''
     : !snapshot.reportedAt
-      ? 'No phone has opened the portal yet. Connect a phone to the Wi-Fi.'
+      ? 'No device has joined this Wi-Fi yet.'
       : age > 60_000
-        ? 'No live phones in the last minute.'
+        ? 'No live devices in the last minute.'
         : '';
   return NextResponse.json({
     ok: true,
@@ -63,9 +77,9 @@ export async function GET(req: Request) {
     reportedAt: snapshot.reportedAt,
     warning,
     counts: {
-      devices: snapshot.devices.length,
-      internet: snapshot.devices.filter(item => deviceHasInternet(item, voucherFor(item))).length,
-      waiting: snapshot.devices.filter(item => !deviceHasInternet(item, voucherFor(item))).length,
+      devices: rows.length,
+      internet: rows.filter(item => deviceHasInternet(item, voucherFor(item))).length,
+      waiting: rows.filter(item => !deviceHasInternet(item, voucherFor(item))).length,
       used: vouchers.filter(item => item.status === 'USED').length,
     },
   });

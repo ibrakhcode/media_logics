@@ -5,11 +5,22 @@ import { expireUsedVouchers, kickExpiredLines } from '@/lib/expire-vouchers';
 import { readVouchers } from '@/lib/voucher-store';
 import { listBlockedSessions } from '@/lib/blocked-store';
 import { markVouchersOnRouter, unusedVoucherInstallLines } from '@/lib/voucher-pull';
+import { hotspotClientsReportSource } from '@/lib/device-report-script';
+import { config } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
 function esc(value: string) {
   return String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function publicOrigin(req: Request) {
+  const env = String(process.env.APP_URL || config.appUrl || '').replace(/\/$/, '');
+  if (env && !/localhost|127\.0\.0\.1/i.test(env)) return env;
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
+  const proto = req.headers.get('x-forwarded-proto') || 'https';
+  if (host && !/localhost|127\.0\.0\.1/i.test(host)) return `${proto}://${host}`;
+  return env || new URL(req.url).origin;
 }
 
 export async function GET(req: Request, ctx: { params: Promise<{ key: string }> }) {
@@ -43,6 +54,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
     if (item.kind === 'allow') {
       const ip = esc(item.ip || '');
       const addr = ip ? ` address="${ip}"` : '';
+      const user = esc(item.user || '');
+      if (user) {
+        const voucher = all.find(row => row.token && row.token.toUpperCase() === String(item.user).toUpperCase());
+        if (voucher) lines.push(...await unusedVoucherInstallLines([voucher]));
+        else lines.push(`:do { /ip hotspot user add name="${user}" password="${user}" disabled=no } on-error={ :do { /ip hotspot user enable [find name="${user}"] } on-error={} }`);
+        lines.push(`:do { /ip hotspot active login user="${user}" password="${user}" mac-address="${mac}"${addr} } on-error={}`);
+      }
       lines.push(`:do { /ip hotspot ip-binding add mac-address="${mac}"${addr} type=bypassed comment="LOGICS allow" } on-error={ :do { /ip hotspot ip-binding set [find mac-address="${mac}"] type=bypassed } on-error={} }`);
     }
     if (item.kind === 'speed') {
@@ -55,6 +73,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
     }
   }
   lines.push(...await unusedVoucherInstallLines(fresh));
+  lines.push(hotspotClientsReportSource(publicOrigin(req)));
   if (!pending.length && !expired.length && !blocked.length && !fresh.length) lines.push(':put "logics-cmd-empty";');
   await markVouchersOnRouter(fresh);
   await markCommandsDone(pending.map(item => item.id));

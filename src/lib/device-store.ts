@@ -55,22 +55,18 @@ export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
     if (deviceError || snapError) return memory || readDeviceJson();
     const now = Date.now();
     const payload = Array.isArray(snaps?.[0]?.payload) ? snaps[0].payload as StoredDevice[] : [];
-    if (payload.length) {
-      const reportedAt = snaps?.[0]?.reported_at || '';
-      const at = reportedAt ? new Date(reportedAt).getTime() : 0;
-      if (Number.isFinite(at) && now - at < DEVICE_FRESH_MS) {
-        return { reportedAt, devices: payload };
-      }
-    }
+    const snapAt = snaps?.[0]?.reported_at || '';
+    const snapFresh = Boolean(snapAt) && Number.isFinite(new Date(snapAt).getTime()) && now - new Date(snapAt).getTime() < DEVICE_FRESH_MS;
     const live = (devices || []).filter(row => {
       const at = row.reported_at ? new Date(row.reported_at).getTime() : 0;
       return Number.isFinite(at) && now - at < DEVICE_FRESH_MS;
     });
-    const reportedAt = live[0]?.reported_at || snaps?.[0]?.reported_at || memory?.reportedAt || '';
-    return {
-      reportedAt,
-      devices: live.map(row => ({
-        mac: row.mac,
+    const map = new Map<string, StoredDevice>();
+    for (const row of live) {
+      const mac = String(row.mac || '').toUpperCase();
+      if (!mac) continue;
+      map.set(mac, {
+        mac,
         ip: row.ip || '',
         name: row.name || 'Unknown',
         model: row.model || 'Unavailable',
@@ -81,8 +77,18 @@ export async function readDeviceSnapshot(): Promise<DeviceSnapshot> {
         bytesOut: Number(row.bytes_out || 0),
         uptime: row.uptime || '',
         mbps: Number(row.mbps || 0),
-      })),
-    };
+      });
+    }
+    if (snapFresh) {
+      for (const item of payload) {
+        const mac = String(item.mac || '').toUpperCase();
+        if (!mac) continue;
+        const prev = map.get(mac);
+        map.set(mac, { ...prev, ...item, mac });
+      }
+    }
+    const reportedAt = (snapFresh && snapAt) || live[0]?.reported_at || snapAt || memory?.reportedAt || '';
+    return { reportedAt, devices: Array.from(map.values()) };
   } catch {
     return memory || readDeviceJson();
   }

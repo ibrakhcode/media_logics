@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { readVouchers, updateStoredVoucher, type StoredVoucher } from '@/lib/voucher-store';
 import { findPackage, readPackages, sessionTimeoutFor } from '@/lib/packages';
-import { expireUsedVouchers, kickExpiredLines } from '@/lib/expire-vouchers';
+import { allowInternetLines, expireUsedVouchers, kickExpiredLines } from '@/lib/expire-vouchers';
 import { listBlockedSessions } from '@/lib/blocked-store';
+import { allowedMacSet, listAllowedSessions } from '@/lib/allowed-store';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
 function esc(value: string) {
@@ -60,16 +61,23 @@ export async function voucherPullResponse(req: Request, key: string) {
   const expired = await expireUsedVouchers(all);
   const unused = all.filter(item => item.status === 'NOT_ON_ROUTER' || item.status === 'UNUSED');
   const blocked = await listBlockedSessions();
+  const allowed = await listAllowedSessions();
+  const allowMacs = allowedMacSet(allowed);
   const lines = [
     ':log info "LOGICS_MEDIA voucher pull";',
     ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-pap idle-timeout=30s keepalive-timeout=30s } on-error={}',
   ];
 
   for (const item of expired) {
+    if (item.usedMac && allowMacs.has(item.usedMac.toUpperCase())) continue;
     lines.push(...kickExpiredLines(item.token, item.usedMac || ''));
   }
   for (const item of blocked) {
+    if (item.mac && allowMacs.has(item.mac.toUpperCase())) continue;
     lines.push(...kickExpiredLines(item.user, item.mac));
+  }
+  for (const item of allowed) {
+    lines.push(...allowInternetLines(item.mac, item.ip, item.user));
   }
 
   lines.push(...await unusedVoucherInstallLines(unused));

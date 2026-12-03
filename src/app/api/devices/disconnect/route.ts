@@ -5,6 +5,7 @@ import { addRouterCommand } from '@/lib/router-command-store';
 import { readVouchers, updateStoredVoucher } from '@/lib/voucher-store';
 import { removeSeenDevice } from '@/lib/device-store';
 import { addBlockedSession } from '@/lib/blocked-store';
+import { removeAllowedSession } from '@/lib/allowed-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
   for (const voucher of toExpire) {
     if (voucher.status !== 'DISABLED') await updateStoredVoucher(voucher.id, { status: 'DISABLED' });
   }
+  await removeAllowedSession(mac);
   await addBlockedSession(mac, user || toExpire[0]?.token || '');
   await addRouterCommand({ kind: 'disconnect', mac, ip: body.ip, user: user || toExpire[0]?.token || '' });
   try { await removeSeenDevice(mac); } catch {}

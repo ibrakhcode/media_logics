@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/session';
 import { requireCsrf } from '@/lib/security/csrf';
 import { addRouterCommand } from '@/lib/router-command-store';
 import { removeBlockedSession } from '@/lib/blocked-store';
+import { addAllowedSession } from '@/lib/allowed-store';
 import { issueVouchers } from '@/lib/issue-voucher';
 import { markVoucherUsed } from '@/lib/voucher-store';
 import { touchSeenDevice } from '@/lib/device-store';
@@ -32,8 +33,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: error?.message || 'Could not create a voucher for that package.' }, { status: 400 });
     }
   }
-  await removeBlockedSession(mac);
   const user = token || String(body.user || '').trim();
+  await removeBlockedSession(mac);
+  await addAllowedSession(mac, user, ip);
   try { await touchSeenDevice({ mac, ip, user, internet: false, keepInternet: false }); } catch {}
   await addRouterCommand({ kind: 'allow', mac, ip, user });
   return NextResponse.json({

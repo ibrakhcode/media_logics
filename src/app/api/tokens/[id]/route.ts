@@ -8,6 +8,7 @@ import { deleteStoredVoucher, findStoredVoucher } from '@/lib/voucher-store';
 import { addRouterCommand } from '@/lib/router-command-store';
 import { removeSeenDevice } from '@/lib/device-store';
 import { addBlockedSession } from '@/lib/blocked-store';
+import { removeAllowedSession } from '@/lib/allowed-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,6 +48,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const { id } = await ctx.params;
   const local = await findStoredVoucher(id);
   if (local) {
+    if (local.usedMac) await removeAllowedSession(local.usedMac);
     await addBlockedSession(local.usedMac || '', local.token);
     await addRouterCommand({ kind: 'disconnect', mac: local.usedMac || '', ip: local.usedIp || '', user: local.token });
     if (local.usedMac) {

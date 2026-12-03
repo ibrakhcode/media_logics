@@ -144,3 +144,12 @@ create table if not exists public.blocked_sessions (
 );
 alter table public.blocked_sessions enable row level security;
 grant all on public.blocked_sessions to service_role;
+
+create table if not exists public.allowed_sessions (
+  mac text primary key,
+  hotspot_user text,
+  ip text,
+  created_at timestamptz default now()
+);
+alter table public.allowed_sessions enable row level security;
+grant all on public.allowed_sessions to service_role;

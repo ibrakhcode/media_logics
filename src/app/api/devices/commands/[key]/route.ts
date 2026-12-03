@@ -41,7 +41,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
   const fresh = all.filter(item => item.status === 'NOT_ON_ROUTER');
   const lines = [
     ':log info "LOGICS_MEDIA device commands";',
-    ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-chap,http-pap idle-timeout=30s keepalive-timeout=30s } on-error={}',
+    ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-pap idle-timeout=30s keepalive-timeout=30s } on-error={}',
   ];
   for (const item of expired) {
     if (item.usedMac && allowMacs.has(item.usedMac.toUpperCase())) continue;

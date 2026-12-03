@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/session';
-import { readDeviceSnapshot } from '@/lib/device-store';
+import { deviceHasInternet, readDeviceSnapshot } from '@/lib/device-store';
 import { readVouchers } from '@/lib/voucher-store';
 
 export const dynamic = 'force-dynamic';
@@ -12,11 +12,13 @@ export async function GET(req: Request) {
   const snapshot = await readDeviceSnapshot();
   const vouchers = await readVouchers();
   const age = snapshot.reportedAt ? Date.now() - new Date(snapshot.reportedAt).getTime() : Number.POSITIVE_INFINITY;
+  const voucherFor = (item: { user?: string; mac?: string }) => vouchers.find(row =>
+    (item.user && row.token.toUpperCase() === item.user.toUpperCase())
+    || (item.mac && row.usedMac && row.usedMac.toUpperCase() === item.mac.toUpperCase())
+  );
   let data = snapshot.devices.map(item => {
-    const voucher = vouchers.find(row =>
-      (item.user && row.token.toUpperCase() === item.user.toUpperCase())
-      || (item.mac && row.usedMac && row.usedMac.toUpperCase() === item.mac.toUpperCase())
-    );
+    const voucher = voucherFor(item);
+    const online = deviceHasInternet(item, voucher);
     return {
       id: item.mac,
       name: item.name || 'Unknown',
@@ -26,10 +28,10 @@ export async function GET(req: Request) {
       token: item.user || voucher?.token || '',
       package: item.packageName && item.packageName !== 'none' ? item.packageName : (voucher?.profile || ''),
       price: voucher?.price || 0,
-      voucherStatus: voucher?.status || (item.internet ? 'USED' : 'NO_TOKEN'),
-      internet: item.internet ? 'Yes' : 'No',
+      voucherStatus: voucher?.status || (online ? 'USED' : 'NO_TOKEN'),
+      internet: online ? 'Yes' : 'No',
       usedAt: voucher?.usedAt || '',
-      status: item.internet ? 'Internet' : 'No internet',
+      status: online ? 'Internet' : 'No internet',
     };
   });
   if (query) {
@@ -49,8 +51,8 @@ export async function GET(req: Request) {
     warning,
     counts: {
       devices: snapshot.devices.length,
-      internet: snapshot.devices.filter(item => item.internet).length,
-      waiting: snapshot.devices.filter(item => !item.internet).length,
+      internet: snapshot.devices.filter(item => deviceHasInternet(item, voucherFor(item))).length,
+      waiting: snapshot.devices.filter(item => !deviceHasInternet(item, voucherFor(item))).length,
       used: vouchers.filter(item => item.status === 'USED').length,
     },
   });

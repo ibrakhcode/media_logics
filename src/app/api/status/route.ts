@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/session';
 import { loadDashboardData } from '@/lib/dashboard';
-import { readDeviceSnapshot } from '@/lib/device-store';
+import { deviceHasInternet, readDeviceSnapshot } from '@/lib/device-store';
 import { readLocalSettings } from '@/lib/local-settings';
 import { readVouchers } from '@/lib/voucher-store';
 
@@ -17,6 +17,13 @@ export async function GET() {
   const device = loaded.data?.device || {};
   const reported = snapshot.reportedAt ? Date.parse(snapshot.reportedAt) : NaN;
   const ageMs = Number.isFinite(reported) ? Date.now() - reported : null;
+  const phones = snapshot.devices.map(item => {
+    const voucher = vouchers.find(row =>
+      (item.user && row.token.toUpperCase() === item.user.toUpperCase())
+      || (item.mac && row.usedMac && row.usedMac.toUpperCase() === item.mac.toUpperCase())
+    );
+    return { ...item, internet: deviceHasInternet(item, voucher) };
+  });
   return NextResponse.json({
     ok: true,
     data: {
@@ -28,10 +35,10 @@ export async function GET() {
       host: device.host || '',
       reportedAt: device.reportedAt || snapshot.reportedAt || '',
       ageMs,
-      phones: snapshot.devices,
+      phones,
       vouchers: vouchers.length,
       used: vouchers.filter(item => item.status === 'USED').length,
-      internet: snapshot.devices.filter(item => item.internet).length,
+      internet: phones.filter(item => item.internet).length,
     },
   });
 }

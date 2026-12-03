@@ -14,6 +14,7 @@ export async function POST(req: Request) {
     name: body.name,
     user: body.user,
     internet: false,
+    keepInternet: true,
   });
   if (!saved) return NextResponse.json({ ok: false, error: 'mac required' }, { status: 400 });
   return NextResponse.json({ ok: true });

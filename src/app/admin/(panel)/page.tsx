@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { loadDashboardData } from '@/lib/dashboard';
-import { readDeviceSnapshot } from '@/lib/device-store';
+import { deviceHasInternet, readDeviceSnapshot } from '@/lib/device-store';
 import { readPackages } from '@/lib/packages';
 import { readLocalSettings } from '@/lib/local-settings';
 import { readVouchers } from '@/lib/voucher-store';
@@ -17,6 +17,10 @@ export default async function AdminDashboard() {
   const phones = (await readDeviceSnapshot()).devices;
   const used = vouchers.filter(item => item.status === 'USED');
   const salesTotal = used.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+  const onlinePhones = phones.filter(item => deviceHasInternet(item, used.find(row =>
+    (row.usedMac && row.usedMac.toUpperCase() === item.mac.toUpperCase())
+    || (item.user && row.token.toUpperCase() === item.user.toUpperCase())
+  ))).length;
 
   return (
     <div className="space-y-4 text-slate-100">
@@ -28,7 +32,7 @@ export default async function AdminDashboard() {
         <Card href="/admin/status" label="Router" value={device.online ? 'Online' : 'Offline'} detail={device.online ? 'Ping in the last 20 seconds' : 'No router ping — internet on the MikroTik is down'} tone={device.online ? 'online' : 'offline'} />
         <Card href="/admin/packages" label="Packages" value={String(packages.length)} detail={`${packages.filter(item => item.showOnPortal).length} on the portal`} />
         <Card href="/admin/tokens" label="Vouchers" value={String(vouchers.length)} detail={`${data.usedTokens ?? used.length} used`} />
-        <Card href="/admin/devices" label="Phones" value={String(phones.length)} detail={`${phones.filter(item => item.internet).length} with internet`} />
+        <Card href="/admin/devices" label="Phones" value={String(phones.length)} detail={`${onlinePhones} with internet`} />
         <Card href="/admin/devices" label="Sales" value={salesTotal ? `TZS ${salesTotal}` : 'TZS 0'} detail={`${used.length} used vouchers`} />
       </section>
 

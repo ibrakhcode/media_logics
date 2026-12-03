@@ -19,7 +19,7 @@ export type DeviceSnapshot = {
 
 const filePath = path.join(process.cwd(), 'data', 'devices.json');
 let memory: DeviceSnapshot | null = null;
-export const DEVICE_FRESH_MS = 60_000;
+export const DEVICE_FRESH_MS = 180_000;
 
 function readDeviceJson(): DeviceSnapshot {
   try {
@@ -139,31 +139,43 @@ export function parseDeviceReport(text: string): StoredDevice[] | null {
     const mac = clean(fieldValue(row, 'mac'), 32).toUpperCase();
     if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac) || seen.has(mac)) continue;
     seen.add(mac);
-    const auth = clean(fieldValue(row, 'auth'), 8).toLowerCase();
+    const auth = clean(fieldValue(row, 'auth'), 16).toLowerCase();
+    const user = clean(fieldValue(row, 'user'), 64);
+    const online = Boolean(user) || auth === 'true' || auth === 'yes' || auth === '1' || auth === 't';
     devices.push({
       mac,
       ip: clean(fieldValue(row, 'ip').split('/')[0], 45),
       name: clean(fieldValue(row, 'name')) || 'Unknown',
       model: clean(fieldValue(row, 'model')) || 'Unavailable',
-      user: clean(fieldValue(row, 'user'), 64),
+      user,
       packageName: clean(fieldValue(row, 'profile')) || 'none',
-      internet: auth === 'true' || auth === 'yes' || auth === '1',
+      internet: online,
     });
     if (devices.length >= 500) break;
   }
   return devices;
 }
 
-export async function touchSeenDevice(input: { mac?: string; ip?: string; user?: string; name?: string; internet?: boolean; packageName?: string }) {
+export function deviceHasInternet(item: { internet?: boolean; user?: string }, voucher?: { status?: string } | null) {
+  if (item.internet) return true;
+  if (item.user) return true;
+  if (voucher?.status === 'USED') return true;
+  return false;
+}
+
+export async function touchSeenDevice(input: { mac?: string; ip?: string; user?: string; name?: string; internet?: boolean; packageName?: string; keepInternet?: boolean }) {
   const mac = clean(String(input.mac || '').replace(/-/g, ':').toUpperCase(), 32);
   if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) return null;
+  const prev = (memory || readDeviceJson()).devices.find(item => item.mac === mac);
+  const user = clean(String(input.user || ''), 64) || prev?.user || '';
+  const internet = Boolean(input.internet) || Boolean(user) || (input.keepInternet !== false && Boolean(prev?.internet));
   return upsertDevices([{
     mac,
-    ip: clean(String(input.ip || '').split('/')[0], 45),
-    name: clean(String(input.name || '')) || 'Unknown',
-    model: 'Phone',
-    user: clean(String(input.user || ''), 64),
-    packageName: input.packageName || 'none',
-    internet: Boolean(input.internet),
+    ip: clean(String(input.ip || '').split('/')[0], 45) || prev?.ip || '',
+    name: clean(String(input.name || '')) || prev?.name || 'Unknown',
+    model: prev?.model || 'Phone',
+    user,
+    packageName: input.packageName || prev?.packageName || 'none',
+    internet,
   }]);
 }

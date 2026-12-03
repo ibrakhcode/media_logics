@@ -28,7 +28,8 @@ export async function POST(req: Request) {
     await seen(local.profile);
     return NextResponse.json({
       ok: true,
-      onRouter: true,
+      token: local.token,
+      onRouter: local.status !== 'NOT_ON_ROUTER',
       profile: local.profile,
       note: 'Token is ready. MikroTik still has to accept the login.',
     });
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
     if (!user) return NextResponse.json({ ok: false, error: 'Invalid token' });
     if (user.disabled === 'true' || user.disabled === 'yes') return NextResponse.json({ ok: false, error: 'Token disabled or expired' });
     await seen(String(user.profile || ''));
-    return NextResponse.json({ ok: true, onRouter: true, profile: user.profile, note: 'Token exists on the router. MikroTik still grants or rejects access.' });
+    return NextResponse.json({ ok: true, token: String(user.name), onRouter: true, profile: user.profile, note: 'Token exists on the router. MikroTik still grants or rejects access.' });
   } catch (error: any) {
     return NextResponse.json({ ok: false, error: 'This code is not in the voucher list, and the router did not answer.' }, { status: 503 });
   }

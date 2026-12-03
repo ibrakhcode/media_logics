@@ -136,7 +136,7 @@ ${captiveDns}
 ${portalForward}
 /ip hotspot profile set [find name=logics-hs] hotspot-address=10.10.10.1
 /ip hotspot profile set [find name=logics-hs] html-directory=hotspot
-/ip hotspot profile set [find name=logics-hs] login-by=http-pap idle-timeout=30s keepalive-timeout=30s
+/ip hotspot profile set [find name=logics-hs] login-by=http-chap,http-pap idle-timeout=30s keepalive-timeout=30s
 :do { /tool fetch url="${origin}/hotspot-login.html" mode=${fetchMode} check-certificate=no dst-path=hotspot/login.html; } on-error={ :do { /tool fetch url="${loginUrl}" mode=${fetchMode} check-certificate=no dst-path=hotspot/login.html; } on-error={ :log warning "LOGICS_MEDIA: could not download the login page"; }; };
 :do { /tool fetch url="${statusUrl}" mode=${fetchMode} check-certificate=no dst-path=hotspot/status.html; } on-error={};
 :do { /ip hotspot remove [find name=logics]; } on-error={};
@@ -163,7 +163,7 @@ ${voucherPullRouterLines(origin)}`
 ${wireless}
 
 # 4) Hotspot profile for HTTP login/redirect. The phone is sent to the package portal before internet.
-:do { /ip hotspot profile add name=logics-hs login-by=http-pap idle-timeout=30s keepalive-timeout=30s html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; } on-error={ /ip hotspot profile set [find name=logics-hs] login-by=http-pap idle-timeout=30s keepalive-timeout=30s html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; };
+:do { /ip hotspot profile add name=logics-hs login-by=http-chap,http-pap idle-timeout=30s keepalive-timeout=30s html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; } on-error={ /ip hotspot profile set [find name=logics-hs] login-by=http-chap,http-pap idle-timeout=30s keepalive-timeout=30s html-directory=flash/hotspot hotspot-address=10.10.10.1 open-status-page=always ${loginHook}; };
 
 # 5) Walled garden to allow portal and WhatsApp before authentication
 :do { /ip hotspot walled-garden add dst-host="${esc(gardenHost)}" comment="LOGICS portal" place-before=0; } on-error={};

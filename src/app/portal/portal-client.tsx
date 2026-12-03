@@ -82,13 +82,17 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
       const loginUrl = params.linkLoginOnly || params.linkLogin;
       if (!loginUrl) { setMsg('Open this page from the Wi-Fi login screen so the router can connect this phone.'); return; }
 
+      const code = String(vd.token || token).trim();
+      const chapId = String(params.chapId || '').trim();
+      const chapChallenge = String(params.chapChallenge || '').trim();
+      const useChap = Boolean(chapId && chapChallenge && !chapId.includes('$(') && !chapChallenge.includes('$('));
+
       const form = document.createElement('form');
       form.method = 'post'; form.action = loginUrl; form.style.display='none';
       const add = (name:string, value:string) => { const i=document.createElement('input'); i.name=name; i.value=value; form.appendChild(i); };
 
-      add('username', token);
-      if (params.chapId && params.chapChallenge) add('password', chapPassword(token, params.chapId, params.chapChallenge));
-      else add('password', token);
+      add('username', code);
+      add('password', useChap ? chapPassword(code, chapId, chapChallenge) : code);
       add('dst', params.linkOrig || '');
       add('popup', 'true');
       document.body.appendChild(form);

@@ -5,6 +5,8 @@ import { listHotspotUsers, removeHotspotUser, setHotspotUser } from '@/lib/mikro
 import { listActiveSessions } from '@/lib/mikrotik/sessions';
 import { parseTokenMeta, tokenStatus } from '@/lib/mikrotik/tokens';
 import { deleteStoredVoucher, findStoredVoucher } from '@/lib/voucher-store';
+import { addRouterCommand } from '@/lib/router-command-store';
+import { touchSeenDevice } from '@/lib/device-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,11 +45,16 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const csrf = await requireCsrf(req); if (csrf) return csrf;
   const { id } = await ctx.params;
   const local = await findStoredVoucher(id);
-  if (local) await deleteStoredVoucher(local.id);
-  if (!local?.mikrotikId && local) return NextResponse.json({ ok: true });
-  try { await removeHotspotUser(local?.mikrotikId || id); return NextResponse.json({ ok: true }); }
+  if (local) {
+    await addRouterCommand({ kind: 'disconnect', mac: local.usedMac || '', ip: local.usedIp || '', user: local.token });
+    if (local.usedMac) {
+      try { await touchSeenDevice({ mac: local.usedMac, ip: local.usedIp, clearSession: true, keepInternet: false }); } catch {}
+    }
+    await deleteStoredVoucher(local.id);
+    return NextResponse.json({ ok: true, message: 'Token removed from the list. Kick is queued so that phone loses internet.' });
+  }
+  try { await removeHotspotUser(id); return NextResponse.json({ ok: true }); }
   catch (error: any) {
-    if (local) return NextResponse.json({ ok: true, warning: error?.message || 'Removed from this list. The router did not update.' });
     return NextResponse.json({ ok: false, error: error?.message || 'Delete failed' }, { status: 500 });
   }
 }

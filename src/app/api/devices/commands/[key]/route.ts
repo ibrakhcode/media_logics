@@ -27,13 +27,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
   for (const item of pending) {
     const mac = esc(item.mac);
     if (item.kind === 'disconnect') {
-      lines.push(`:do { /ip hotspot active remove [find mac-address="${mac}"] } on-error={}`);
-      lines.push(`:do { /ip hotspot cookie remove [find mac-address="${mac}"] } on-error={}`);
-      lines.push(`:do { /ip hotspot ip-binding remove [find mac-address="${mac}" comment="LOGICS allow"] } on-error={}`);
-      if (item.user) {
-        lines.push(`:do { /ip hotspot active remove [find user="${esc(item.user)}"] } on-error={}`);
-        lines.push(`:do { /ip hotspot user remove [find name="${esc(item.user)}"] } on-error={}`);
-      }
+      lines.push(...kickExpiredLines(item.user || '', item.mac || mac));
     }
     if (item.kind === 'allow') {
       const ip = esc(item.ip || '');

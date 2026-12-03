@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/session';
 import { requireCsrf } from '@/lib/security/csrf';
 import { addRouterCommand } from '@/lib/router-command-store';
 import { findStoredVoucher, updateStoredVoucher } from '@/lib/voucher-store';
+import { touchSeenDevice } from '@/lib/device-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,5 +23,6 @@ export async function POST(req: Request) {
     }
   }
   await addRouterCommand({ kind: 'disconnect', mac, ip: body.ip, user });
-  return NextResponse.json({ ok: true, message: 'Device will be kicked and the token stays on the voucher list as Expired.' });
+  try { await touchSeenDevice({ mac, ip: body.ip, clearSession: true, keepInternet: false }); } catch {}
+  return NextResponse.json({ ok: true, message: 'Kick queued. Internet stops on the next 5s router pull. The token stays on the voucher list as Expired.' });
 }

@@ -195,12 +195,12 @@ export function deviceHasInternet(item: { internet?: boolean; user?: string }, v
   return false;
 }
 
-export async function touchSeenDevice(input: { mac?: string; ip?: string; user?: string; name?: string; internet?: boolean; packageName?: string; keepInternet?: boolean }) {
+export async function touchSeenDevice(input: { mac?: string; ip?: string; user?: string; name?: string; internet?: boolean; packageName?: string; keepInternet?: boolean; clearSession?: boolean }) {
   const mac = clean(String(input.mac || '').replace(/-/g, ':').toUpperCase(), 32);
   if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) return null;
   const prev = (memory || readDeviceJson()).devices.find(item => item.mac === mac);
-  const user = clean(String(input.user || ''), 64) || prev?.user || '';
-  const internet = Boolean(input.internet) || Boolean(user) || (input.keepInternet !== false && Boolean(prev?.internet));
+  const user = input.clearSession ? '' : (clean(String(input.user || ''), 64) || prev?.user || '');
+  const internet = input.clearSession ? false : (Boolean(input.internet) || Boolean(user) || (input.keepInternet !== false && Boolean(prev?.internet)));
   return upsertDevices([{
     mac,
     ip: clean(String(input.ip || '').split('/')[0], 45) || prev?.ip || '',

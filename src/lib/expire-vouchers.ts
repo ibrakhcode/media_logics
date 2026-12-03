@@ -15,15 +15,20 @@ export async function sessionExpiresAt(voucher: StoredVoucher, usedAt: string) {
 
 export function kickExpiredLines(token: string, mac = '') {
   const name = String(token || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  const macEsc = String(mac || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  const lines = [
-    `:do { /ip hotspot active remove [find user="${name}"] } on-error={}`,
-    `:do { /ip hotspot cookie remove [find user="${name}"] } on-error={}`,
-    `:do { /ip hotspot user remove [find name="${name}"] } on-error={}`,
-  ];
+  const macEsc = String(mac || '').toUpperCase().replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const lines: string[] = [];
+  if (name) {
+    lines.push(`:do { /ip hotspot active remove [find user="${name}"] } on-error={}`);
+    lines.push(`:do { /ip hotspot cookie remove [find user="${name}"] } on-error={}`);
+    lines.push(`:do { /ip hotspot user disable [find name="${name}"] } on-error={}`);
+    lines.push(`:do { /ip hotspot user remove [find name="${name}"] } on-error={}`);
+  }
   if (macEsc) {
     lines.push(`:do { /ip hotspot active remove [find mac-address="${macEsc}"] } on-error={}`);
     lines.push(`:do { /ip hotspot cookie remove [find mac-address="${macEsc}"] } on-error={}`);
+    lines.push(`:do { /ip hotspot ip-binding remove [find mac-address="${macEsc}"] } on-error={}`);
+    lines.push(`:do { /ip hotspot host remove [find mac-address="${macEsc}"] } on-error={}`);
+    lines.push(`:do { /queue simple remove [find comment="LOGICS speed ${macEsc}"] } on-error={}`);
   }
   return lines;
 }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/session';
 import { requireCsrf } from '@/lib/security/csrf';
 import { addRouterCommand } from '@/lib/router-command-store';
+import { removeBlockedSession } from '@/lib/blocked-store';
 import { issueVouchers } from '@/lib/issue-voucher';
 import { markVoucherUsed } from '@/lib/voucher-store';
 
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: error?.message || 'Could not create a voucher for that package.' }, { status: 400 });
     }
   }
+  await removeBlockedSession(mac);
   await addRouterCommand({ kind: 'allow', mac, ip: body.ip, user: token || body.user });
   return NextResponse.json({
     ok: true,

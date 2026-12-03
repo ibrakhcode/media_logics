@@ -7,6 +7,7 @@ import { parseTokenMeta, tokenStatus } from '@/lib/mikrotik/tokens';
 import { deleteStoredVoucher, findStoredVoucher } from '@/lib/voucher-store';
 import { addRouterCommand } from '@/lib/router-command-store';
 import { touchSeenDevice } from '@/lib/device-store';
+import { addBlockedSession } from '@/lib/blocked-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +47,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const { id } = await ctx.params;
   const local = await findStoredVoucher(id);
   if (local) {
+    await addBlockedSession(local.usedMac || '', local.token);
     await addRouterCommand({ kind: 'disconnect', mac: local.usedMac || '', ip: local.usedIp || '', user: local.token });
     if (local.usedMac) {
       try { await touchSeenDevice({ mac: local.usedMac, ip: local.usedIp, clearSession: true, keepInternet: false }); } catch {}

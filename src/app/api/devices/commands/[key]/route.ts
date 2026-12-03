@@ -3,6 +3,7 @@ import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 import { markCommandsDone, pendingRouterCommands } from '@/lib/router-command-store';
 import { expireUsedVouchers, kickExpiredLines } from '@/lib/expire-vouchers';
 import { readVouchers } from '@/lib/voucher-store';
+import { listBlockedSessions } from '@/lib/blocked-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,9 +21,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
   }
   const pending = await pendingRouterCommands();
   const expired = await expireUsedVouchers(await readVouchers());
-  const lines = [':log info "LOGICS_MEDIA device commands";'];
+  const blocked = await listBlockedSessions();
+  const lines = [
+    ':log info "LOGICS_MEDIA device commands";',
+    ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-pap idle-timeout=30s keepalive-timeout=30s } on-error={}',
+  ];
   for (const item of expired) {
     lines.push(...kickExpiredLines(item.token, item.usedMac || ''));
+  }
+  for (const item of blocked) {
+    lines.push(...kickExpiredLines(item.user, item.mac));
   }
   for (const item of pending) {
     const mac = esc(item.mac);
@@ -43,7 +51,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
       if (ip) lines.push(`:do { /queue simple add name="${qname}" target=${ip} max-limit=${mbps}M/${mbps}M comment="LOGICS speed ${mac}" } on-error={ /queue simple set [find comment="LOGICS speed ${mac}"] max-limit=${mbps}M/${mbps}M };`);
     }
   }
-  if (!pending.length && !expired.length) lines.push(':put "logics-cmd-empty";');
+  if (!pending.length && !expired.length && !blocked.length) lines.push(':put "logics-cmd-empty";');
   await markCommandsDone(pending.map(item => item.id));
   return new NextResponse(lines.join('\n') + '\n', {
     status: 200,

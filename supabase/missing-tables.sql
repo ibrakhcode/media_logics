@@ -135,3 +135,12 @@ create index if not exists router_commands_pending_idx on public.router_commands
 
 alter table public.router_commands enable row level security;
 grant all on public.router_commands to service_role;
+
+create table if not exists public.blocked_sessions (
+  mac text primary key,
+  hotspot_user text,
+  blocked boolean not null default true,
+  created_at timestamptz default now()
+);
+alter table public.blocked_sessions enable row level security;
+grant all on public.blocked_sessions to service_role;

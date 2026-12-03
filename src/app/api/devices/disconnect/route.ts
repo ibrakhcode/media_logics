@@ -4,6 +4,7 @@ import { requireCsrf } from '@/lib/security/csrf';
 import { addRouterCommand } from '@/lib/router-command-store';
 import { findStoredVoucher, updateStoredVoucher } from '@/lib/voucher-store';
 import { touchSeenDevice } from '@/lib/device-store';
+import { addBlockedSession } from '@/lib/blocked-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ export async function POST(req: Request) {
       await updateStoredVoucher(voucher.id, { status: 'DISABLED' });
     }
   }
+  await addBlockedSession(mac, user);
   await addRouterCommand({ kind: 'disconnect', mac, ip: body.ip, user });
   try { await touchSeenDevice({ mac, ip: body.ip, clearSession: true, keepInternet: false }); } catch {}
   return NextResponse.json({ ok: true, message: 'Kick queued. Internet stops on the next 5s router pull. The token stays on the voucher list as Expired.' });

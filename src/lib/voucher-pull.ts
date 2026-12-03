@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { readVouchers, updateStoredVoucher } from '@/lib/voucher-store';
 import { findPackage, readPackages, sessionTimeoutFor } from '@/lib/packages';
 import { expireUsedVouchers, kickExpiredLines } from '@/lib/expire-vouchers';
+import { listBlockedSessions } from '@/lib/blocked-store';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
 function esc(value: string) {
@@ -27,10 +28,17 @@ export async function voucherPullResponse(req: Request, key: string) {
   const expired = await expireUsedVouchers(all);
   const packages = await readPackages();
   const unused = all.filter(item => item.status === 'NOT_ON_ROUTER' || item.status === 'UNUSED');
-  const lines = [':log info "LOGICS_MEDIA voucher pull";'];
+  const blocked = await listBlockedSessions();
+  const lines = [
+    ':log info "LOGICS_MEDIA voucher pull";',
+    ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-pap idle-timeout=30s keepalive-timeout=30s } on-error={}',
+  ];
 
   for (const item of expired) {
     lines.push(...kickExpiredLines(item.token, item.usedMac || ''));
+  }
+  for (const item of blocked) {
+    lines.push(...kickExpiredLines(item.user, item.mac));
   }
 
   const profileNames = Array.from(new Set(unused.map(item => item.profile || 'LOGICS_DEFAULT')));

@@ -16,7 +16,7 @@ const titles: Record<string, string> = {
   '/admin/sales': 'Sales',
   '/admin/profiles': 'Token Profiles',
   '/admin/branding': 'Portal Branding',
-  '/admin/settings': 'Settings',
+  '/admin/settings': 'System configuration',
 };
 
 export function Topbar({ businessName, contactName, role, routerStatus, open, onToggle }: { businessName: string; contactName: string; role: string; routerStatus?: string; open: boolean; onToggle: () => void }) {

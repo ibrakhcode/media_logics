@@ -23,6 +23,8 @@ export type LocalSettings = {
     days?: number;
     savedAt?: string;
   };
+  whatsappRequestNumber?: string;
+  whatsappGroupLink?: string;
 };
 
 const filePath = path.join(process.cwd(), 'data', 'local-settings.json');
@@ -68,6 +70,8 @@ function mapSettings(row: any): LocalSettings {
       days: Number(row.announcement_days) || 0,
       savedAt: row.announcement_saved_at || '',
     },
+    whatsappRequestNumber: row.whatsapp_request_number || '',
+    whatsappGroupLink: row.whatsapp_group_link || '',
   };
 }
 
@@ -89,6 +93,8 @@ function settingsRow(next: LocalSettings) {
     announcement_message: next.announcement?.message || null,
     announcement_days: next.announcement?.days || 0,
     announcement_saved_at: next.announcement?.savedAt || null,
+    whatsapp_request_number: next.whatsappRequestNumber || null,
+    whatsapp_group_link: next.whatsappGroupLink || null,
     updated_at: new Date().toISOString(),
   };
 }

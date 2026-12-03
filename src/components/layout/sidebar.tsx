@@ -18,10 +18,12 @@ const groups: { title: string; items: NavItem[] }[] = [
     { href: '/admin/packages', label: 'Packages', icon: Package },
     { href: '/admin/tokens', label: 'Vouchers', icon: Ticket },
     { href: '/admin/revenue', label: 'Revenue', icon: Banknote },
-    { href: '/admin/reports', label: 'Reports', icon: FileBarChart },
-    { href: '/admin/branding', label: 'Portal Branding', icon: Palette },
   ]},
-  { title: 'SYSTEM', items: [{ href: '/admin/settings', label: 'Settings', icon: Settings }] },
+  { title: 'SYSTEM CONFIGURATION', items: [
+    { href: '/admin/settings', label: 'Settings', icon: Settings },
+    { href: '/admin/branding', label: 'Portal Branding', icon: Palette },
+    { href: '/admin/reports', label: 'Reports', icon: FileBarChart },
+  ]},
 ];
 
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {

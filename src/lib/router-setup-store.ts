@@ -31,18 +31,42 @@ function writeAllJson(all: Record<string, StoredSetup>) {
   }
 }
 
+function keepText(next: string | undefined, prev = '') {
+  return next != null && String(next) !== '' ? String(next) : prev;
+}
+
+function healthFromScript(script?: string) {
+  try {
+    const parsed = JSON.parse(String(script || ''));
+    if (!parsed || parsed.kind !== 'heartbeat') return { cpu: '', ram: '', ramTotal: '', temp: '' };
+    return {
+      cpu: String(parsed.cpu ?? ''),
+      ram: String(parsed.ram ?? ''),
+      ramTotal: String(parsed.ramTotal ?? ''),
+      temp: String(parsed.temp ?? ''),
+    };
+  } catch {
+    return { cpu: '', ram: '', ramTotal: '', temp: '' };
+  }
+}
+
 function mapSetup(row: any): StoredSetup {
+  const health = healthFromScript(row.script);
   return {
     script: row.script || '',
     createdAt: row.created_at,
     portalUrl: row.portal_url,
     fetchedAt: row.fetched_at || undefined,
-    report: row.identity || row.routeros || row.board || row.reported_at
+    report: row.identity || row.routeros || row.board || row.reported_at || health.cpu || health.ram
       ? {
           identity: row.identity || '',
           version: row.routeros || '',
           board: row.board || '',
           reportedAt: row.reported_at || '',
+          cpu: health.cpu,
+          ram: health.ram,
+          ramTotal: health.ramTotal,
+          temp: health.temp,
         }
       : undefined,
   };
@@ -124,19 +148,24 @@ const HEARTBEAT_TOKEN = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 export async function saveRouterHeartbeat(report: { identity?: string; version?: string; board?: string; cpu?: string; ram?: string; ramTotal?: string; temp?: string }) {
   const now = new Date().toISOString();
   const all = readAllJson();
+  const prev = all[HEARTBEAT_TOKEN]?.report;
+  const health = {
+    cpu: keepText(report.cpu, prev?.cpu),
+    ram: keepText(report.ram, prev?.ram),
+    ramTotal: keepText(report.ramTotal, prev?.ramTotal),
+    temp: keepText(report.temp, prev?.temp),
+  };
+  const heartbeatScript = JSON.stringify({ kind: 'heartbeat', ...health });
   all[HEARTBEAT_TOKEN] = {
-    script: 'heartbeat',
+    script: heartbeatScript,
     portalUrl: all[HEARTBEAT_TOKEN]?.portalUrl || '',
     createdAt: all[HEARTBEAT_TOKEN]?.createdAt || now,
     fetchedAt: now,
     report: {
-      identity: report.identity || all[HEARTBEAT_TOKEN]?.report?.identity || '',
-      version: report.version || all[HEARTBEAT_TOKEN]?.report?.version || '',
-      board: report.board || all[HEARTBEAT_TOKEN]?.report?.board || '',
-      cpu: report.cpu || all[HEARTBEAT_TOKEN]?.report?.cpu || '',
-      ram: report.ram || all[HEARTBEAT_TOKEN]?.report?.ram || '',
-      ramTotal: report.ramTotal || all[HEARTBEAT_TOKEN]?.report?.ramTotal || '',
-      temp: report.temp || all[HEARTBEAT_TOKEN]?.report?.temp || '',
+      identity: keepText(report.identity, prev?.identity),
+      version: keepText(report.version, prev?.version),
+      board: keepText(report.board, prev?.board),
+      ...health,
       reportedAt: now,
     },
   };
@@ -146,7 +175,7 @@ export async function saveRouterHeartbeat(report: { identity?: string; version?:
   const { error } = await sb.from('routers').upsert({
     setup_token: HEARTBEAT_TOKEN,
     portal_url: all[HEARTBEAT_TOKEN].portalUrl || 'https://media-logics-ibrakhcode.vercel.app',
-    script: 'heartbeat',
+    script: heartbeatScript,
     created_at: all[HEARTBEAT_TOKEN].createdAt,
     fetched_at: now,
     identity: all[HEARTBEAT_TOKEN].report?.identity || '',
@@ -158,8 +187,31 @@ export async function saveRouterHeartbeat(report: { identity?: string; version?:
   return true;
 }
 
+async function readHeartbeatHealth() {
+  const local = readAllJson()[HEARTBEAT_TOKEN];
+  const fromLocal = {
+    cpu: local?.report?.cpu || '',
+    ram: local?.report?.ram || '',
+    ramTotal: local?.report?.ramTotal || '',
+    temp: local?.report?.temp || '',
+    ...healthFromScript(local?.script),
+  };
+  const sb = supabaseAdmin();
+  if (!sb) return fromLocal;
+  const { data, error } = await sb.from('routers').select('script').eq('setup_token', HEARTBEAT_TOKEN).maybeSingle();
+  if (error || !data) return fromLocal;
+  const fromDb = healthFromScript(data.script);
+  return {
+    cpu: fromDb.cpu || fromLocal.cpu,
+    ram: fromDb.ram || fromLocal.ram,
+    ramTotal: fromDb.ramTotal || fromLocal.ramTotal,
+    temp: fromDb.temp || fromLocal.temp,
+  };
+}
+
 export async function latestSavedRouter() {
   const linked = await latestRouterCheckIn();
+  const health = await readHeartbeatHealth();
   const sb = supabaseAdmin();
   if (sb) {
     const { data, error } = await sb.from('routers').select('*').not('identity', 'is', null).order('reported_at', { ascending: false }).limit(1);
@@ -167,11 +219,33 @@ export async function latestSavedRouter() {
     const row = data?.[0];
     if (row) {
       const setup = mapSetup(row);
-      if (!linked) return { token: row.setup_token, setup };
-      return { token: linked.token, setup: { ...linked.setup, report: setup.report, portalUrl: setup.portalUrl || linked.setup.portalUrl } };
+      const base = setup.report || linked?.setup.report || {};
+      const report = {
+        ...base,
+        cpu: health.cpu || base.cpu || '',
+        ram: health.ram || base.ram || '',
+        ramTotal: health.ramTotal || base.ramTotal || '',
+        temp: health.temp || base.temp || '',
+      };
+      if (!linked) return { token: row.setup_token, setup: { ...setup, report } };
+      return { token: linked.token, setup: { ...linked.setup, report, portalUrl: setup.portalUrl || linked.setup.portalUrl } };
     }
   }
-  return linked;
+  if (!linked) return linked;
+  const base = linked.setup.report || {};
+  return {
+    token: linked.token,
+    setup: {
+      ...linked.setup,
+      report: {
+        ...base,
+        cpu: health.cpu || base.cpu || '',
+        ram: health.ram || base.ram || '',
+        ramTotal: health.ramTotal || base.ramTotal || '',
+        temp: health.temp || base.temp || '',
+      },
+    },
+  };
 }
 
 export async function latestRouterCheckIn() {

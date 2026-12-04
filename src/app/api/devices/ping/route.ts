@@ -19,7 +19,17 @@ async function ping(req: Request) {
   if (limited) return limited;
   const text = req.method === 'POST' ? await req.text() : '';
   const fields = fieldsFromText(text);
-  try { await saveRouterHeartbeat({ identity: fields.name, version: fields.version, board: fields.board }); } catch {}
+  try {
+    await saveRouterHeartbeat({
+      identity: fields.name,
+      version: fields.version,
+      board: fields.board,
+      cpu: fields.cpu,
+      ram: fields.ram,
+      ramTotal: fields.ramtotal || fields.ramTotal,
+      temp: fields.temp,
+    });
+  } catch {}
   return new NextResponse('ok', { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 

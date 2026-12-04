@@ -6,7 +6,7 @@ import { readVouchers } from '@/lib/voucher-store';
 import { listBlockedSessions } from '@/lib/blocked-store';
 import { allowedMacSet, listAllowedSessions } from '@/lib/allowed-store';
 import { markVouchersOnRouter, unusedVoucherInstallLines } from '@/lib/voucher-pull';
-import { hotspotClientsReportSource } from '@/lib/device-report-script';
+import { hotspotClientsReportSource, routerHealthPingSource } from '@/lib/device-report-script';
 import { config } from '@/lib/config';
 import { isNightHours, readOpsSettings } from '@/lib/ops-settings';
 import { limitWaitingHostsLines, routerMaintenanceLines, ssidToggleLines } from '@/lib/router-maintenance';
@@ -43,8 +43,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
   const allowed = await listAllowedSessions();
   const allowMacs = allowedMacSet(allowed);
   const fresh = all.filter(item => item.status === 'NOT_ON_ROUTER' || item.status === 'UNUSED');
+  const origin = publicOrigin(req);
+  const pingUrl = `${origin}/api/devices/ping/${expected}`;
   const lines = [
     ':log info "LOGICS_MEDIA device commands";',
+    routerHealthPingSource(origin, pingUrl),
     ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-chap,http-pap } on-error={}',
     ...routerMaintenanceLines(),
     ...limitWaitingHostsLines(readOpsSettings().portalWaitMax),
@@ -101,7 +104,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
     }
   }
   lines.push(...await unusedVoucherInstallLines(fresh));
-  lines.push(hotspotClientsReportSource(publicOrigin(req)));
+  lines.push(hotspotClientsReportSource(origin));
   if (reboot) lines.push(':delay 2s; /system reboot');
   if (!pending.length && !expired.length && !blocked.length && !fresh.length && !reboot) lines.push(':put "logics-cmd-empty";');
   await markVouchersOnRouter(fresh);

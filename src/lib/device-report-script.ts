@@ -1,3 +1,8 @@
+export function routerHealthPingSource(origin: string, pingUrl: string) {
+  const mode = origin.startsWith('https') ? 'https' : 'http';
+  return `:local idn [/system identity get name]; :local ver [/system resource get version]; :local brd [/system resource get board-name]; :local cpu [/system resource get cpu-load]; :local ram [/system resource get free-memory]; :local ramtot [/system resource get total-memory]; :local tmp ""; :do { :set tmp [/system health get temperature] } on-error={}; :if ([:len [:tostr $tmp]] = 0) do={ :do { :set tmp [/system health get [find where name=temperature] value] } on-error={} }; :if ([:len [:tostr $tmp]] = 0) do={ :do { :set tmp [/system health get [find where name="cpu-temperature"] value] } on-error={} }; :do { /tool fetch url="${pingUrl}" mode=${mode} check-certificate=no http-method=post http-data=("name=" . $idn . "&version=" . $ver . "&board=" . $brd . "&cpu=" . $cpu . "&ram=" . $ram . "&ramtotal=" . $ramtot . "&temp=" . $tmp) keep-result=no } on-error={}`;
+}
+
 export function hotspotClientsReportSource(origin: string) {
   const mode = origin.startsWith('https') ? 'https' : 'http';
   const report = `${origin}/api/devices/report`;
@@ -23,7 +28,7 @@ export function deviceReportRouterLines(origin: string) {
   const commands = key ? `/tool fetch url="${origin}/api/devices/commands/${key}" mode=${mode} check-certificate=no dst-path=logics-cmd.rsc; :do { /import file-name=logics-cmd.rsc } on-error={}` : '';
   const report = hotspotClientsReportSource(origin);
   return `:do { /system script remove [find name=logics-devices]; } on-error={};
-/system script add name=logics-devices policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source={:local idn [/system identity get name]; :local ver [/system resource get version]; :local brd [/system resource get board-name]; :local cpu [/system resource get cpu-load]; :local ram [/system resource get free-memory]; :local ramtot [/system resource get total-memory]; :local tmp ""; :do { :set tmp [/system health get temperature] } on-error={}; :do { /tool fetch url="${ping}" mode=${mode} check-certificate=no http-method=post http-data=("name=" . $idn . "&version=" . $ver . "&board=" . $brd . "&cpu=" . $cpu . "&ram=" . $ram . "&ramtotal=" . $ramtot . "&temp=" . $tmp) keep-result=no } on-error={}; ${report}; ${commands}};
+/system script add name=logics-devices policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon source={${routerHealthPingSource(origin, ping)}; ${report}; ${commands}};
 :do { /system scheduler remove [find name=logics-devices]; } on-error={};
 /system scheduler add name=logics-devices interval=5s on-event="/system script run logics-devices" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon start-time=startup;
 /system script run logics-devices`;

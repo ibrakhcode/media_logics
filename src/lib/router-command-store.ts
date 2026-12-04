@@ -5,7 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export type RouterCommand = {
   id: string;
-  kind: 'disconnect' | 'allow' | 'speed';
+  kind: 'disconnect' | 'allow' | 'speed' | 'reboot' | 'ssid';
   mac: string;
   ip?: string;
   user?: string;
@@ -49,7 +49,7 @@ function mapRow(row: any): RouterCommand {
   };
 }
 
-export async function addRouterCommand(input: { kind: 'disconnect' | 'allow' | 'speed'; mac: string; ip?: string; user?: string }) {
+export async function addRouterCommand(input: { kind: RouterCommand['kind']; mac: string; ip?: string; user?: string }) {
   const item: RouterCommand = {
     id: crypto.randomUUID(),
     kind: input.kind,

@@ -8,6 +8,10 @@ import { allowedMacSet, listAllowedSessions } from '@/lib/allowed-store';
 import { markVouchersOnRouter, unusedVoucherInstallLines } from '@/lib/voucher-pull';
 import { hotspotClientsReportSource } from '@/lib/device-report-script';
 import { config } from '@/lib/config';
+import { isNightHours, readOpsSettings } from '@/lib/ops-settings';
+import { limitWaitingHostsLines, routerMaintenanceLines, ssidToggleLines } from '@/lib/router-maintenance';
+import { readPackages } from '@/lib/packages';
+import { readLocalSettings } from '@/lib/local-settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +46,18 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
   const lines = [
     ':log info "LOGICS_MEDIA device commands";',
     ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-chap,http-pap } on-error={}',
+    ...routerMaintenanceLines(),
+    ...limitWaitingHostsLines(readOpsSettings().portalWaitMax),
   ];
+  const night = isNightHours();
+  const nightPct = Math.max(10, Math.min(100, Number(readOpsSettings().nightSpeedPercent) || 50));
+  for (const pkg of await readPackages()) {
+    if (!pkg.speedMbps) continue;
+    const mbps = night ? Math.max(1, Math.round(pkg.speedMbps * nightPct / 100)) : pkg.speedMbps;
+    const name = esc(pkg.name);
+    lines.push(`:do { /ip hotspot user profile set [find name="${name}"] rate-limit="${mbps}M/${mbps}M" } on-error={}`);
+  }
+  let reboot = false;
   for (const item of expired) {
     if (item.usedMac && allowMacs.has(item.usedMac.toUpperCase())) continue;
     lines.push(...kickExpiredLines(item.token, item.usedMac || ''));
@@ -71,6 +86,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
       }
       lines.push(...allowInternetLines(item.mac, item.ip, item.user));
     }
+    if (item.kind === 'ssid') {
+      const wifi = (await readLocalSettings()).wifiName || '';
+      lines.push(...ssidToggleLines(item.user === 'on', wifi));
+    }
+    if (item.kind === 'reboot') reboot = true;
     if (item.kind === 'speed') {
       const raw = String(item.ip || '');
       const ip = esc(raw.split('|')[0] || '');
@@ -82,7 +102,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
   }
   lines.push(...await unusedVoucherInstallLines(fresh));
   lines.push(hotspotClientsReportSource(publicOrigin(req)));
-  if (!pending.length && !expired.length && !blocked.length && !fresh.length) lines.push(':put "logics-cmd-empty";');
+  if (reboot) lines.push(':delay 2s; /system reboot');
+  if (!pending.length && !expired.length && !blocked.length && !fresh.length && !reboot) lines.push(':put "logics-cmd-empty";');
   await markVouchersOnRouter(fresh);
   await markCommandsDone(pending.map(item => item.id));
   return new NextResponse(lines.join('\n') + '\n', {

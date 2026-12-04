@@ -20,6 +20,10 @@ export async function loadDashboardData() {
     reportedAt: pingAt || snapshot.reportedAt || '',
     linked: Boolean(saved?.setup.fetchedAt || saved?.setup.report || reporting),
     online: reporting,
+    cpu: saved?.setup.report?.cpu || '',
+    ram: saved?.setup.report?.ram || '',
+    ramTotal: saved?.setup.report?.ramTotal || '',
+    temp: saved?.setup.report?.temp || '',
   };
   const onlinePromise = reporting || isPrivateLanHost(cfg?.host)
     ? Promise.resolve(reporting)

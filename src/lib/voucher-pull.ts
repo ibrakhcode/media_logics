@@ -5,6 +5,7 @@ import { allowInternetLines, expireUsedVouchers, kickExpiredLines } from '@/lib/
 import { listBlockedSessions } from '@/lib/blocked-store';
 import { allowedMacSet, listAllowedSessions } from '@/lib/allowed-store';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
+import { routerMaintenanceLines } from '@/lib/router-maintenance';
 
 function esc(value: string) {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
@@ -66,6 +67,7 @@ export async function voucherPullResponse(req: Request, key: string) {
   const lines = [
     ':log info "LOGICS_MEDIA voucher pull";',
     ':do { /ip hotspot profile set [find name=logics-hs] login-by=http-chap,http-pap } on-error={}',
+    ...routerMaintenanceLines(),
   ];
 
   for (const item of expired) {

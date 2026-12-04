@@ -46,6 +46,9 @@ export default async function AdminDashboard() {
           <div>Board: {device.board || 'Unavailable until heartbeat'}</div>
           <div>Host: {device.host || 'Unavailable'}</div>
           <div>Last ping: {device.reportedAt ? new Date(device.reportedAt).toLocaleString() : 'none'}</div>
+          <div>CPU: {device.cpu ? `${device.cpu}%` : '-'}</div>
+          <div>RAM: {device.ram ? `${Math.round(Number(device.ram) / 1024 / 1024)} MB free` : '-'}</div>
+          <div>Temperature: {device.temp || '-'}</div>
           <div className="md:col-span-2 text-slate-400">Online means the router reached this site in the last 20 seconds. Unplug WAN and wait about 20 seconds — it must go Offline.</div>
         </div>
       </section>

@@ -8,7 +8,7 @@ type StoredSetup = {
   createdAt: string;
   portalUrl: string;
   fetchedAt?: string;
-  report?: { identity?: string; version?: string; board?: string; reportedAt?: string };
+  report?: { identity?: string; version?: string; board?: string; reportedAt?: string; cpu?: string; ram?: string; ramTotal?: string; temp?: string };
 };
 
 const filePath = path.join(process.cwd(), 'data', 'router-setups.json');
@@ -121,7 +121,7 @@ export async function saveRouterReport(token: string, report: { identity?: strin
 
 const HEARTBEAT_TOKEN = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
-export async function saveRouterHeartbeat(report: { identity?: string; version?: string; board?: string }) {
+export async function saveRouterHeartbeat(report: { identity?: string; version?: string; board?: string; cpu?: string; ram?: string; ramTotal?: string; temp?: string }) {
   const now = new Date().toISOString();
   const all = readAllJson();
   all[HEARTBEAT_TOKEN] = {
@@ -133,6 +133,10 @@ export async function saveRouterHeartbeat(report: { identity?: string; version?:
       identity: report.identity || all[HEARTBEAT_TOKEN]?.report?.identity || '',
       version: report.version || all[HEARTBEAT_TOKEN]?.report?.version || '',
       board: report.board || all[HEARTBEAT_TOKEN]?.report?.board || '',
+      cpu: report.cpu || all[HEARTBEAT_TOKEN]?.report?.cpu || '',
+      ram: report.ram || all[HEARTBEAT_TOKEN]?.report?.ram || '',
+      ramTotal: report.ramTotal || all[HEARTBEAT_TOKEN]?.report?.ramTotal || '',
+      temp: report.temp || all[HEARTBEAT_TOKEN]?.report?.temp || '',
       reportedAt: now,
     },
   };

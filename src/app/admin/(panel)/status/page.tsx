@@ -1,5 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { showConfirm, showErr, showOk } from '@/lib/admin-dialog';
+
+function csrf() { return document.cookie.split('; ').find(c => c.startsWith('lm_csrf='))?.split('=')[1] || ''; }
+
+function ramMb(bytes: string) {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n <= 0) return '-';
+  return `${Math.round(n / 1024 / 1024)} MB`;
+}
 
 function ago(ageMs: number | null, reportedAt: string) {
   if (!reportedAt) return 'No ping yet';
@@ -27,8 +36,24 @@ export default function StatusPage() {
     return () => clearInterval(timer);
   }, []);
 
+  async function control(action: string, title: string, message: string) {
+    const ok = await showConfirm(message, title, 'Continue', 'Cancel');
+    if (!ok) return;
+    const response = await fetch('/api/router/control', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf() },
+      body: JSON.stringify({ action }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.ok === false) { showErr(body.error || 'Command failed'); return; }
+    showOk(body.message || 'Queued.', 'Router');
+  }
+
   const online = data?.online === true;
   const phones = Array.isArray(data?.phones) ? data.phones : [];
+  const silent = Number(data?.ageMs || 0) > Number(data?.silentMs || 120000);
+  const wa = String(data?.whatsapp || '255614818024').replace(/[^0-9]/g, '');
+  const waHref = `https://wa.me/${wa}?text=${encodeURIComponent('ibrah logics router ping is dead. Check power and WAN.')}`;
 
   return (
     <div className="space-y-4 text-slate-100">
@@ -37,6 +62,12 @@ export default function StatusPage() {
         <p className="text-sm text-slate-400">Live update from the router ping. Identity lives here, not on Add MikroTik.</p>
       </section>
       {msg ? <p className="text-sm text-amber-200">{msg}</p> : null}
+      {silent ? (
+        <section className="rounded-2xl border border-amber-700 bg-amber-950/40 p-4 text-sm text-amber-100">
+          <p>Router ping has been silent for more than 2 minutes. This cloud site cannot push SMS by itself. Open WhatsApp to alert the operator.</p>
+          <a className="mt-2 inline-block rounded-lg bg-emerald-700 px-3 py-1.5 text-white" href={waHref} target="_blank" rel="noreferrer">WhatsApp alert</a>
+        </section>
+      ) : null}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-700 bg-[#0f1c33] p-4">
           <div className="text-xs text-slate-400">Status</div>
@@ -66,6 +97,15 @@ export default function StatusPage() {
           <div>Board: {data?.board || '-'}</div>
           <div>Host: {data?.host || '-'}</div>
           <div>Last ping: {data?.reportedAt ? new Date(data.reportedAt).toLocaleString() : '-'}</div>
+          <div>CPU: {data?.cpu !== '' && data?.cpu != null ? `${data.cpu}%` : '-'}</div>
+          <div>Free RAM: {ramMb(data?.ram || '')}</div>
+          <div>Total RAM: {ramMb(data?.ramTotal || '')}</div>
+          <div>Temperature: {data?.temp || '-'}</div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => control('reboot', 'Reboot router', 'Reboot the MikroTik? Wi-Fi will drop for about one minute, then it comes back. This is not a power-off.')} className="rounded-lg bg-amber-700 px-3 py-2 text-sm font-semibold">Reboot</button>
+          <button type="button" onClick={() => control('ssid-off', 'Turn hotspot Wi-Fi off', 'Customers lose Wi-Fi. The router stays on so you can turn it back from here.')} className="rounded-lg border border-slate-600 px-3 py-2 text-sm">Hotspot off</button>
+          <button type="button" onClick={() => control('ssid-on', 'Turn hotspot Wi-Fi on', 'Enable hotspot radios and the hotspot server?')} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold">Hotspot on</button>
         </div>
       </section>
       <section className="rounded-2xl border border-slate-700 bg-[#0f1c33] p-5">

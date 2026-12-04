@@ -15,14 +15,16 @@ export default function SettingsPage() {
   });
   const [logs, setLogs] = useState<any>(null);
   const [status, setStatus] = useState<any>(null);
+  const [ops, setOps] = useState({ portalWaitMax: 40, nightSpeedPercent: 50, paymentCallbackSecret: '', callbackUrl: '' });
   const [msg, setMsg] = useState('');
   const [saving, setSaving] = useState(false);
 
   async function load() {
-    const [settingsBody, logBody, statusBody] = await Promise.all([
+    const [settingsBody, logBody, statusBody, opsBody] = await Promise.all([
       fetch('/api/settings', { cache: 'no-store' }).then(r => r.json()).catch(() => null),
       fetch('/api/logs', { cache: 'no-store' }).then(r => r.json()).catch(() => null),
       fetch('/api/router/status', { cache: 'no-store' }).then(r => r.json()).catch(() => null),
+      fetch('/api/ops', { cache: 'no-store' }).then(r => r.json()).catch(() => null),
     ]);
     if (settingsBody?.ok) setForm({
       businessName: settingsBody.data.businessName || '',
@@ -34,6 +36,12 @@ export default function SettingsPage() {
     });
     setLogs(logBody);
     setStatus(statusBody);
+    if (opsBody?.ok) setOps({
+      portalWaitMax: Number(opsBody.data.portalWaitMax) || 40,
+      nightSpeedPercent: Number(opsBody.data.nightSpeedPercent) || 50,
+      paymentCallbackSecret: opsBody.data.paymentCallbackSecret || '',
+      callbackUrl: opsBody.data.callbackUrl || '',
+    });
   }
 
   useEffect(() => { load(); }, []);
@@ -49,6 +57,22 @@ export default function SettingsPage() {
     const body = await response.json().catch(() => ({ ok: false, error: 'Save failed' }));
     setSaving(false);
     setMsg(body.ok ? 'Settings saved.' : (body.error || 'Save failed'));
+  }
+
+  async function saveOps() {
+    setSaving(true);
+    const response = await fetch('/api/ops', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf() },
+      body: JSON.stringify({
+        portalWaitMax: Number(ops.portalWaitMax),
+        nightSpeedPercent: Number(ops.nightSpeedPercent),
+        paymentCallbackSecret: ops.paymentCallbackSecret,
+      }),
+    });
+    const body = await response.json().catch(() => ({ ok: false, error: 'Save failed' }));
+    setSaving(false);
+    setMsg(body.ok ? 'Ops settings saved.' : (body.error || 'Save failed'));
   }
 
   async function backup() {
@@ -93,11 +117,28 @@ export default function SettingsPage() {
           </label>
         </div>
         <button type="button" onClick={save} disabled={saving || !form.businessName || !form.wifiName} className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">{saving ? 'Saving...' : 'Save settings'}</button>
-        {msg ? <p className="mt-3 text-sm text-slate-300">{msg}</p> : null}
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
           <Link href="/admin/branding" className="rounded-lg border border-slate-600 px-3 py-1.5">Portal branding</Link>
           <Link href="/admin/reports" className="rounded-lg border border-slate-600 px-3 py-1.5">Reports</Link>
         </div>
+        {msg ? <p className="mt-3 text-sm text-slate-300">{msg}</p> : null}
+      </section>
+      <section className="rounded-2xl border border-slate-700 bg-[#0f1c33] p-5">
+        <h2 className="text-lg font-semibold">Hotspot ops</h2>
+        <p className="mt-1 text-sm text-slate-400">Night speed 23:00-06:00 Africa/Dar es Salaam. HaloPesa PIN is never collected here. When you get a merchant API, they POST to the callback URL with the secret.</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <label className="text-sm">Portal wait limit
+            <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={ops.portalWaitMax} onChange={event => setOps({ ...ops, portalWaitMax: Number(event.target.value) || 40 })} />
+          </label>
+          <label className="text-sm">Night speed percent
+            <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={ops.nightSpeedPercent} onChange={event => setOps({ ...ops, nightSpeedPercent: Number(event.target.value) || 50 })} />
+          </label>
+          <label className="text-sm md:col-span-2">Payment callback secret
+            <input className="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1628] px-3 py-2" value={ops.paymentCallbackSecret} onChange={event => setOps({ ...ops, paymentCallbackSecret: event.target.value })} />
+          </label>
+        </div>
+        <p className="mt-2 break-all text-xs text-slate-400">Callback URL: {ops.callbackUrl || '-'}</p>
+        <button type="button" onClick={saveOps} disabled={saving} className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">Save ops</button>
       </section>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-700 bg-[#0f1c33] p-5">
@@ -110,7 +151,9 @@ export default function SettingsPage() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={load} className="rounded-lg border border-slate-600 px-4 py-2 text-sm">Refresh</button>
             <button type="button" onClick={backup} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold">Create router backup</button>
+            <a href="/api/backups/vouchers" className="rounded-lg border border-slate-600 px-4 py-2 text-sm">Download vouchers CSV</a>
           </div>
+          <p className="mt-3 text-xs text-slate-400">The MikroTik also saves logics-daily.backup every night at 03:00 on the router disk.</p>
         </section>
         <section className="rounded-2xl border border-slate-700 bg-[#0f1c33] p-5">
           <h2 className="text-lg font-semibold">Administrator</h2>

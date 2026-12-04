@@ -101,6 +101,45 @@ export default function TokensPage() {
     load(filter);
   }
 
+  async function shareVoucher(item: { token?: string; profile?: string; price?: number }) {
+    const token = String(item.token || '');
+    if (!token) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 720;
+    canvas.height = 420;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#0b1628';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(0, 0, canvas.width, 72);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('LOGICS_MEDIA', 32, 48);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '18px sans-serif';
+    ctx.fillText(String(item.profile || 'Hotspot'), 32, 130);
+    ctx.fillText(`TZS ${item.price ?? 0}`, 32, 160);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 48px monospace';
+    ctx.fillText(token, 32, 240);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '16px sans-serif';
+    ctx.fillText('ibrah_logics Free Wifi  ·  pay then Unganisha', 32, 310);
+    const blob: Blob = await new Promise(resolve => canvas.toBlob(file => resolve(file as Blob), 'image/png'));
+    const file = new File([blob], `vocha-${token}.png`, { type: 'image/png' });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Vocha', text: token });
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `vocha-${token}.png`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    window.open(`https://wa.me/255614818024?text=${encodeURIComponent(`Vocha ${token}`)}`, '_blank');
+  }
+
   function downloadFile() {
     const lines = ['code\tpackage\tprice', ...created.map((item: any) => `${item.token}\t${item.profile}\t${item.price || 0}`)];
     const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
@@ -151,6 +190,7 @@ export default function TokensPage() {
             <span><StatusPill status={item.status} /></span>
             <span className="flex items-center justify-between gap-2">{item.meta?.createdAt ? new Date(item.meta.createdAt).toLocaleDateString() : '-'}
               <span className="space-x-2 text-xs text-blue-300">
+                <button type="button" onClick={() => shareVoucher(item)}>Share</button>
                 <button type="button" onClick={() => action(item.id, 'disable')}>Disable</button>
                 <button type="button" onClick={() => action(item.id, 'enable')}>Enable</button>
                 <button type="button" onClick={() => action(item.id, 'delete')}>Delete</button>
@@ -169,7 +209,12 @@ export default function TokensPage() {
               <h2 className="text-lg font-semibold">Tengeneza vocha</h2>
               <p className="text-sm text-slate-400">Chagua kifurushi, idadi na muundo wa kuchapisha.</p>
             </div>
-            {created.length > 0 && <button type="button" onClick={downloadFile} className="rounded-full bg-emerald-700 px-3 py-1 text-xs">Vocha mpya</button>}
+            {created.length > 0 && (
+              <div className="flex gap-2">
+                <button type="button" onClick={() => shareVoucher(created[0])} className="rounded-full border border-slate-500 px-3 py-1 text-xs">Share image</button>
+                <button type="button" onClick={downloadFile} className="rounded-full bg-emerald-700 px-3 py-1 text-xs">Vocha mpya</button>
+              </div>
+            )}
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             <div>

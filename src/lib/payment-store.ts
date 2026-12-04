@@ -116,6 +116,13 @@ export async function findPayment(id: string) {
   return (await readPayments()).find(item => item.id === id) || null;
 }
 
+export async function findPendingPayment(phone: string, amount: number) {
+  const list = await readPayments();
+  return list.find(item => item.status === 'pending' && item.phone === phone && Number(item.amount) === Number(amount))
+    || list.find(item => item.status === 'pending' && item.phone === phone)
+    || null;
+}
+
 export async function updatePayment(id: string, patch: Partial<StoredPayment>) {
   const current = await findPayment(id);
   if (!current) return null;

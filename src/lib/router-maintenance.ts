@@ -1,10 +1,8 @@
 export function routerMaintenanceLines() {
   return [
-    ':do { /system watchdog set watch-address=1.1.1.1 watchdog-timer=yes ping-timeout=5s } on-error={}',
-    ':do { /system scheduler remove [find name=logics-weekly-reboot] } on-error={}',
-    ':do { /system scheduler add name=logics-weekly-reboot start-time=04:00:00 interval=1w on-event="/system reboot" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon } on-error={}',
-    ':do { /system scheduler remove [find name=logics-daily-backup] } on-error={}',
-    ':do { /system scheduler add name=logics-daily-backup start-time=03:00:00 interval=1d on-event="/system backup save name=logics-daily" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon } on-error={}',
+    ':do { /system watchdog set watch-address=none watchdog-timer=yes } on-error={ :do { /system watchdog set watch-address="" watchdog-timer=yes } on-error={} }',
+    ':if ([:len [/system scheduler find name=logics-weekly-reboot]] = 0) do={ /system scheduler add name=logics-weekly-reboot start-time=04:00:00 interval=1w on-event="/system reboot" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon }',
+    ':if ([:len [/system scheduler find name=logics-daily-backup]] = 0) do={ /system scheduler add name=logics-daily-backup start-time=03:00:00 interval=1d on-event="/system backup save name=logics-daily" policy=ftp,reboot,read,write,policy,test,password,sniff,sensitive,romon }',
   ];
 }
 

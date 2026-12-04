@@ -39,12 +39,25 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
   const [loading, setLoading] = useState(false);
   const waNumber = String(whatsapp.requestNumber || HALO).replace(/[^0-9]/g, '');
 
-  function waHref(item: any) {
+  function waText(item: any) {
     const lines = item ? packageLines(item) : null;
-    const text = item
+    return item
       ? `Hello, I need a Wi-Fi token.\nPackage: ${item.name}\nMda: ${lines.mda}\nKiasi: ${lines.amount}\nGB: ${lines.gb}\nMbps: ${lines.mbps}`
       : 'Hello, I need a Wi-Fi token.';
-    return `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
+  }
+
+  function waHref(item: any) {
+    return `whatsapp://send?phone=${waNumber}&text=${encodeURIComponent(waText(item))}`;
+  }
+
+  function openWhatsApp(event: React.MouseEvent<HTMLAnchorElement>, item: any) {
+    event.preventDefault();
+    const app = waHref(item);
+    const web = `https://wa.me/${waNumber}?text=${encodeURIComponent(waText(item))}`;
+    window.location.href = app;
+    window.setTimeout(() => {
+      if (document.visibilityState === 'visible') window.location.href = web;
+    }, 1200);
   }
 
   useEffect(() => {
@@ -158,7 +171,7 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
             {branding.terms ? <div>Terms: {branding.terms}</div> : null}
           </div>
         )}
-        <a className="mt-3 block text-center text-[11px] text-slate-500 underline" href={waHref(null)}>Request token · WhatsApp +{waNumber}</a>
+        <a className="mt-3 block text-center text-[11px] text-slate-500 underline" href={waHref(null)} onClick={event => openWhatsApp(event, null)}>Request token · WhatsApp +{waNumber}</a>
       </div>
 
       {pickOpen && !payItem ? (
@@ -183,7 +196,7 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
               })}
             </div>
             <button type="button" onClick={() => setPickOpen(false)} className="mt-3 w-full rounded-lg border border-slate-200 py-2 text-sm">Funga</button>
-            <a className="mt-2 block text-center text-[11px] text-slate-500 underline" href={waHref(null)}>Request token</a>
+            <a className="mt-2 block text-center text-[11px] text-slate-500 underline" href={waHref(null)} onClick={event => openWhatsApp(event, null)}>Request token</a>
           </div>
         </div>
       ) : null}
@@ -204,7 +217,7 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
             <p className="mt-1 text-xs text-slate-600">Tuma pesa kwa mkono kwa <strong>Ibrahim Msambwe</strong> namba <strong>+{HALO}</strong>. PIN ni kwenye simu yako, si hapa. Baada ya kulipa utapata vocha kisha Unganisha.</p>
             {payStatus === 'pending' ? <p className="mt-2 text-xs text-amber-700">Inasubiri admin ahakikishe malipo...</p> : null}
             {payStatus === 'confirmed' ? <p className="mt-2 text-xs text-emerald-700">Malipo yamepokelewa. Vocha imejaa. Unganisha.</p> : null}
-            <a href={waHref(payItem)} className="mt-3 block w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white">WhatsApp · lipia kwa mkono</a>
+            <a href={waHref(payItem)} onClick={event => openWhatsApp(event, payItem)} className="mt-3 block w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white">WhatsApp · lipia kwa mkono</a>
             <button type="button" onClick={() => payStatus ? closePay() : setPayItem(null)} className="mt-2 w-full rounded-lg border border-slate-200 py-2 text-sm">Rudi</button>
           </div>
         </div>

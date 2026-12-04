@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { saveRouterHeartbeat } from '@/lib/router-setup-store';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
-export const HEARTBEAT_MS = 20_000;
+export const HEARTBEAT_MS = 120_000;
 
 function fieldsFromText(text: string) {
   const fields: Record<string, string> = {};

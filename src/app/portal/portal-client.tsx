@@ -37,7 +37,6 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
   const [payStatus, setPayStatus] = useState('');
   const [msg, setMsg] = useState(params.error ? `Router error: ${params.error}` : '');
   const [loading, setLoading] = useState(false);
-  const [android, setAndroid] = useState(true);
   const waNumber = String(whatsapp.requestNumber || HALO).replace(/[^0-9]/g, '');
 
   function waText(item: any) {
@@ -48,16 +47,8 @@ export default function PortalClient({ params, branding, whatsapp, packages = []
   }
 
   function waHref(item: any) {
-    const text = encodeURIComponent(waText(item));
-    if (android) {
-      return `intent://send?phone=${waNumber}&text=${text}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
-    }
-    return `whatsapp://send?phone=${waNumber}&text=${text}`;
+    return `/portal/wa?n=${encodeURIComponent(waNumber)}&t=${encodeURIComponent(waText(item))}`;
   }
-
-  useEffect(() => {
-    setAndroid(/android/i.test(navigator.userAgent || ''));
-  }, []);
 
   useEffect(() => {
     if (!params.mac) return;
